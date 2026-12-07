@@ -1,0 +1,55 @@
+# AURA P0 — pinned to what the offline demo needs.
+# The environment already ships torch/torchvision; they are optional here
+# (the vision engine uses a numpy feature model + occlusion saliency so the
+# demo runs on CPU with no model downloads). PennyLane powers real quantum fusion.
+numpy>=1.26
+scipy>=1.11
+scikit-learn>=1.3
+pennylane>=0.35
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.6
+jinja2>=3.1
+pillow>=10.0
+matplotlib>=3.7        # evaluation / calibration / explainability plots + overlays
+python-multipart>=0.0.9
+SQLAlchemy>=2.0
+aiosqlite>=0.19
+httpx>=0.27
+pytest>=8.0
+pytest-asyncio>=0.23   # REQUIRED: without it every `async def` test is *collected and
+                       # reported as a failure*, not skipped — pytest cannot await it.
+                       # 13 tests (agent-board consensus, Ollama copilot error paths)
+                       # silently provided zero coverage while turning CI red. See
+                       # [tool.pytest.ini_options] asyncio_mode in aura/pyproject.toml.
+# psutil>=5.9          # optional: process-RSS in the performance benchmark
+
+# --- Optional: production CNN vision stack (GPU) ---------------------------- #
+# Not needed for the offline numpy demo. Install these (into a CUDA torch env)
+# to enable vision_backend={densenet_mimic,timm}, Grad-CAM, real-CXR (DICOM) intake,
+# and the GPU training harness. torch/torchvision must be a CUDA build for GPU use.
+#   torch>=2.2            # CUDA build, e.g. cu128 for Blackwell GPUs
+#   torchvision>=0.17
+#   torchxrayvision>=1.2  # genuine DenseNet-121 MIMIC-CXR weights
+#   timm>=1.0             # EfficientNetV2 / ConvNeXt / Swin backbones
+#   albumentations>=2.0   # training augmentation
+#   opencv-python-headless
+#   pydicom>=2.4          # DICOM intake
+#   tensorboard>=2.15     # training logs
+
+# --- MRI dependency ---
+nibabel>=5.2.0
+
+# --- Optional feature groups (see pyproject [project.optional-dependencies]) --- #
+# All lazily imported with a documented fallback; none is required to serve.
+#   [ibm]        qiskit>=1.0, qiskit-ibm-runtime>=0.20   real IBM QPU execution
+#                                                        (absent -> local simulator)
+#   [braket]     amazon-braket-sdk>=1.70, boto3>=1.30    IonQ / Rigetti / IQM
+#                                                        (absent -> local simulator)
+#   [vectordb]   qdrant-client>=1.7                      (absent -> SQLite vector store)
+#   [pacs]       pynetdicom>=2.0, pydicom>=2.4           DICOM C-STORE/FIND/MOVE/GET
+#                                                        (absent -> PACS disabled)
+#   [security]   PyJWT>=2.8, cryptography>=42.0          JWT/RBAC/encryption-at-rest
+#                                                        (absent -> shared-token auth only)
+#   [monitoring] psutil>=5.9, prometheus-client>=0.20    (absent -> metrics minus host gauges)
+# Install everything with:  pip install -e '.[all]'
