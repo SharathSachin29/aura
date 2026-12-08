@@ -1,0 +1,481 @@
+{
+  "n_eval": 69,
+  "eval_data": "mimic-cxr",
+  "temperature": 0.8784,
+  "temperature_quantum": 0.8784,
+  "temperature_classical": 0.3579,
+  "quantum": {
+    "accuracy": 0.6377,
+    "nll": 1.2123,
+    "ece": 0.2381,
+    "brier": 0.5699,
+    "conformal_coverage": 0.9275,
+    "conformal_set_size": 3.464
+  },
+  "classical": {
+    "accuracy": 0.6957,
+    "nll": 1.0577,
+    "ece": 0.2194,
+    "brier": 0.4857,
+    "conformal_coverage": 0.913,
+    "conformal_set_size": 3.261
+  },
+  "metrics_full": {
+    "quantum": {
+      "n": 69,
+      "accuracy": 0.6377,
+      "nll": 1.2123,
+      "brier": 0.5699,
+      "ece": 0.2381,
+      "macro_auroc": 0.7696,
+      "macro_auprc": 0.4282,
+      "macro_sensitivity": 0.3558,
+      "macro_specificity": 0.9172,
+      "macro_ppv": 0.3424,
+      "macro_npv": 0.9071,
+      "macro_f1": 0.3321,
+      "per_class": {
+        "normal": {
+          "sensitivity": 0.7955,
+          "specificity": 0.84,
+          "ppv": 0.8974,
+          "npv": 0.7,
+          "f1": 0.8434,
+          "support": 44,
+          "auroc": 0.8773,
+          "auprc": 0.8865
+        },
+        "pneumonia": {
+          "sensitivity": 0.375,
+          "specificity": 0.8689,
+          "ppv": 0.2727,
+          "npv": 0.9138,
+          "f1": 0.3158,
+          "support": 8,
+          "auroc": 0.8402,
+          "auprc": 0.4012
+        },
+        "heart_failure": {
+          "sensitivity": 0.7143,
+          "specificity": 0.871,
+          "ppv": 0.3846,
+          "npv": 0.9643,
+          "f1": 0.5,
+          "support": 7,
+          "auroc": 0.8733,
+          "auprc": 0.433
+        },
+        "copd": {
+          "sensitivity": 0.25,
+          "specificity": 0.9846,
+          "ppv": 0.5,
+          "npv": 0.9552,
+          "f1": 0.3333,
+          "support": 4,
+          "auroc": 0.9577,
+          "auprc": 0.65
+        },
+        "malignancy": {
+          "sensitivity": 0.0,
+          "specificity": 0.9385,
+          "ppv": 0.0,
+          "npv": 0.9385,
+          "f1": 0.0,
+          "support": 4,
+          "auroc": 0.5769,
+          "auprc": 0.0835
+        },
+        "pneumothorax_dx": {
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "ppv": 0.0,
+          "npv": 0.971,
+          "f1": 0.0,
+          "support": 2,
+          "auroc": 0.4925,
+          "auprc": 0.1152
+        }
+      },
+      "reliability_curve": {
+        "bin_confidence": [
+          0.0,
+          0.0,
+          0.2531,
+          0.3421,
+          0.4595,
+          0.5634,
+          0.0,
+          0.7492,
+          0.8444,
+          0.9744
+        ],
+        "bin_accuracy": [
+          0.0,
+          0.0,
+          0.4,
+          0.2857,
+          0.7857,
+          0.8125,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "bin_weight": [
+          0.0,
+          0.0,
+          0.0725,
+          0.2029,
+          0.2029,
+          0.4638,
+          0.0,
+          0.029,
+          0.0145,
+          0.0145
+        ]
+      }
+    },
+    "classical": {
+      "n": 69,
+      "accuracy": 0.6957,
+      "nll": 1.0577,
+      "brier": 0.4857,
+      "ece": 0.2194,
+      "macro_auroc": 0.7875,
+      "macro_auprc": 0.5309,
+      "macro_sensitivity": 0.4638,
+      "macro_specificity": 0.9236,
+      "macro_ppv": 0.4014,
+      "macro_npv": 0.9178,
+      "macro_f1": 0.4241,
+      "per_class": {
+        "normal": {
+          "sensitivity": 0.8182,
+          "specificity": 0.8,
+          "ppv": 0.878,
+          "npv": 0.7143,
+          "f1": 0.8471,
+          "support": 44,
+          "auroc": 0.87,
+          "auprc": 0.8873
+        },
+        "pneumonia": {
+          "sensitivity": 0.5,
+          "specificity": 0.8852,
+          "ppv": 0.3636,
+          "npv": 0.931,
+          "f1": 0.4211,
+          "support": 8,
+          "auroc": 0.9119,
+          "auprc": 0.6687
+        },
+        "heart_failure": {
+          "sensitivity": 0.7143,
+          "specificity": 0.8871,
+          "ppv": 0.4167,
+          "npv": 0.9649,
+          "f1": 0.5263,
+          "support": 7,
+          "auroc": 0.8848,
+          "auprc": 0.4802
+        },
+        "copd": {
+          "sensitivity": 0.75,
+          "specificity": 0.9846,
+          "ppv": 0.75,
+          "npv": 0.9846,
+          "f1": 0.75,
+          "support": 4,
+          "auroc": 0.9462,
+          "auprc": 0.8056
+        },
+        "malignancy": {
+          "sensitivity": 0.0,
+          "specificity": 0.9846,
+          "ppv": 0.0,
+          "npv": 0.9412,
+          "f1": 0.0,
+          "support": 4,
+          "auroc": 0.6269,
+          "auprc": 0.1621
+        },
+        "pneumothorax_dx": {
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "ppv": 0.0,
+          "npv": 0.971,
+          "f1": 0.0,
+          "support": 2,
+          "auroc": 0.4851,
+          "auprc": 0.1812
+        }
+      },
+      "reliability_curve": {
+        "bin_confidence": [
+          0.0,
+          0.0,
+          0.2641,
+          0.3494,
+          0.4475,
+          0.5437,
+          0.6372,
+          0.7333,
+          0.8217,
+          0.9543
+        ],
+        "bin_accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.4667,
+          0.6667,
+          0.7692,
+          0.913,
+          1.0,
+          0.75,
+          0.5
+        ],
+        "bin_weight": [
+          0.0,
+          0.0,
+          0.058,
+          0.2174,
+          0.087,
+          0.1884,
+          0.3333,
+          0.029,
+          0.058,
+          0.029
+        ]
+      }
+    },
+    "ensemble": {
+      "n": 69,
+      "accuracy": 0.6957,
+      "nll": 1.0213,
+      "brier": 0.4656,
+      "ece": 0.2267,
+      "macro_auroc": 0.7798,
+      "macro_auprc": 0.52,
+      "macro_sensitivity": 0.4638,
+      "macro_specificity": 0.9236,
+      "macro_ppv": 0.4014,
+      "macro_npv": 0.9178,
+      "macro_f1": 0.4241,
+      "per_class": {
+        "normal": {
+          "sensitivity": 0.8182,
+          "specificity": 0.8,
+          "ppv": 0.878,
+          "npv": 0.7143,
+          "f1": 0.8471,
+          "support": 44,
+          "auroc": 0.87,
+          "auprc": 0.8872
+        },
+        "pneumonia": {
+          "sensitivity": 0.5,
+          "specificity": 0.8852,
+          "ppv": 0.3636,
+          "npv": 0.931,
+          "f1": 0.4211,
+          "support": 8,
+          "auroc": 0.9098,
+          "auprc": 0.6679
+        },
+        "heart_failure": {
+          "sensitivity": 0.7143,
+          "specificity": 0.8871,
+          "ppv": 0.4167,
+          "npv": 0.9649,
+          "f1": 0.5263,
+          "support": 7,
+          "auroc": 0.8825,
+          "auprc": 0.4723
+        },
+        "copd": {
+          "sensitivity": 0.75,
+          "specificity": 0.9846,
+          "ppv": 0.75,
+          "npv": 0.9846,
+          "f1": 0.75,
+          "support": 4,
+          "auroc": 0.9654,
+          "auprc": 0.8269
+        },
+        "malignancy": {
+          "sensitivity": 0.0,
+          "specificity": 0.9846,
+          "ppv": 0.0,
+          "npv": 0.9412,
+          "f1": 0.0,
+          "support": 4,
+          "auroc": 0.5808,
+          "auprc": 0.1511
+        },
+        "pneumothorax_dx": {
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "ppv": 0.0,
+          "npv": 0.971,
+          "f1": 0.0,
+          "support": 2,
+          "auroc": 0.4701,
+          "auprc": 0.1145
+        }
+      },
+      "reliability_curve": {
+        "bin_confidence": [
+          0.0,
+          0.0,
+          0.2632,
+          0.343,
+          0.4386,
+          0.5557,
+          0.6687,
+          0.7325,
+          0.864,
+          0.9751
+        ],
+        "bin_accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          0.5,
+          1.0,
+          0.913,
+          0.875,
+          0.6667,
+          0.0
+        ],
+        "bin_weight": [
+          0.0,
+          0.0,
+          0.087,
+          0.1449,
+          0.1449,
+          0.1159,
+          0.3333,
+          0.1159,
+          0.0435,
+          0.0145
+        ]
+      }
+    },
+    "learnable": {
+      "n": 69,
+      "accuracy": 0.6232,
+      "nll": 1.1306,
+      "brier": 0.5273,
+      "ece": 0.1879,
+      "macro_auroc": 0.7306,
+      "macro_auprc": 0.5309,
+      "macro_sensitivity": 0.4077,
+      "macro_specificity": 0.9142,
+      "macro_ppv": 0.37,
+      "macro_npv": 0.9014,
+      "macro_f1": 0.3803,
+      "per_class": {
+        "normal": {
+          "sensitivity": 0.75,
+          "specificity": 0.84,
+          "ppv": 0.8919,
+          "npv": 0.6562,
+          "f1": 0.8148,
+          "support": 44,
+          "auroc": 0.8727,
+          "auprc": 0.8865
+        },
+        "pneumonia": {
+          "sensitivity": 0.375,
+          "specificity": 0.8197,
+          "ppv": 0.2143,
+          "npv": 0.9091,
+          "f1": 0.2727,
+          "support": 8,
+          "auroc": 0.875,
+          "auprc": 0.5198
+        },
+        "heart_failure": {
+          "sensitivity": 0.5714,
+          "specificity": 0.8871,
+          "ppv": 0.3636,
+          "npv": 0.9483,
+          "f1": 0.4444,
+          "support": 7,
+          "auroc": 0.8779,
+          "auprc": 0.4289
+        },
+        "copd": {
+          "sensitivity": 0.75,
+          "specificity": 0.9846,
+          "ppv": 0.75,
+          "npv": 0.9846,
+          "f1": 0.75,
+          "support": 4,
+          "auroc": 0.8423,
+          "auprc": 0.7722
+        },
+        "malignancy": {
+          "sensitivity": 0.0,
+          "specificity": 0.9538,
+          "ppv": 0.0,
+          "npv": 0.9394,
+          "f1": 0.0,
+          "support": 4,
+          "auroc": 0.4154,
+          "auprc": 0.0637
+        },
+        "pneumothorax_dx": {
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "ppv": 0.0,
+          "npv": 0.971,
+          "f1": 0.0,
+          "support": 2,
+          "auroc": 0.5,
+          "auprc": 0.5145
+        }
+      },
+      "reliability_curve": {
+        "bin_confidence": [
+          0.0,
+          0.0,
+          0.2891,
+          0.3561,
+          0.4494,
+          0.5536,
+          0.6304,
+          0.7345,
+          0.852,
+          0.9463
+        ],
+        "bin_accuracy": [
+          0.0,
+          0.0,
+          0.0,
+          0.2727,
+          0.7273,
+          0.6,
+          0.8889,
+          1.0,
+          0.0,
+          0.5
+        ],
+        "bin_weight": [
+          0.0,
+          0.0,
+          0.0435,
+          0.1594,
+          0.1594,
+          0.2899,
+          0.2609,
+          0.0435,
+          0.0145,
+          0.029
+        ]
+      }
+    }
+  }
+}
