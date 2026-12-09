@@ -31,6 +31,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
 
       # The torch CPU wheels plus the base image fill the default runner disk.
       - name: Reclaim runner disk

@@ -4,14 +4,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 import sqlite3
-import pydicom
 
 from aura.services.memory import MemoryEngine
 from aura.services.enterprise.ehr import EHRClient
 from aura.schemas.contracts import StudyInput, StructuredPriors, MultimodalContext, LabPanel, Symptoms, ClinicalHistory
 from aura.schemas.clinical import Diagnosis, Finding, DIAGNOSES
 from aura.services.reasoning import ClinicalReasoner
-from aura.services.enterprise.dicom_listener import DicomListener
 from aura.services.training.recalibrate import recalibrate_from_feedback
 from aura.gateway.storage import Store
 from aura.gateway.pipeline import Pipeline
@@ -185,6 +183,10 @@ def test_qbn_refines_without_replacing_the_rules(quantum_reasoner_backend, monke
 
 def test_pacs_network_client(tmp_path):
     """Test that DicomListener can handle C-FIND requests."""
+    pydicom = pytest.importorskip("pydicom")
+    pytest.importorskip("pynetdicom")
+    from aura.services.enterprise.dicom_listener import DicomListener
+
     db_file = tmp_path / "test_pacs.db"
     store = Store(db_file)
     

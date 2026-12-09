@@ -26,3 +26,9 @@ Dockerfile text eol=lf
 *.nii binary
 *.nii.gz binary
 *.dcm binary
+
+# Targeted Git LFS tracking for required large binary artifacts only (preserves existing commits)
+aura/artifacts/best_model.pt filter=lfs diff=lfs merge=lfs -text
+aura/artifacts/brain/embeddings/latest.npz filter=lfs diff=lfs merge=lfs -text
+aura/artifacts/brain/sequence_check.joblib filter=lfs diff=lfs merge=lfs -text
+aura/artifacts/brain/embeddings_official/brats2020_369.npz filter=lfs diff=lfs merge=lfs -text

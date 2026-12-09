@@ -100,7 +100,7 @@ def test_package_imports_with_only_the_repo_root_on_syspath():
     )
     proc = subprocess.run(
         [sys.executable, "-c", code],
-        capture_output=True, text=True, cwd=str(REPO_ROOT),
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, cwd=str(REPO_ROOT),
         env={"PATH": "", "SYSTEMROOT": "C:\\Windows"} if sys.platform == "win32" else {},
     )
     assert proc.returncode == 0 and "ok" in proc.stdout, (

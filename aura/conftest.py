@@ -55,7 +55,7 @@ def _tracked_artifacts() -> list[Path]:
     try:
         out = subprocess.run(
             ["git", "ls-files", "-z", "aura/artifacts"],
-            cwd=str(_REPO_ROOT), capture_output=True, timeout=60,
+            cwd=str(_REPO_ROOT), stdin=subprocess.DEVNULL, capture_output=True, timeout=60,
         )
     except Exception:                                # git absent / not a repo
         return []

@@ -43,6 +43,8 @@ aura/artifacts/predictions/*
 
 # deep learning checkpoints / tensorboard logs
 aura/artifacts/*.pt
+!aura/artifacts/best_model.pt
+aura/artifacts/*.bak
 aura/artifacts/tb/
 
 # Training-resume state, never inference state. optimizer.pt is an optimiser's

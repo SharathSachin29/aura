@@ -1,6 +1,5 @@
 """Tests for Enterprise Integrations: DICOM SCP tenant filtering, FHIR exports, and HL7 messages."""
 from unittest.mock import MagicMock
-import pydicom
 import pytest
 
 from aura.schemas.clinical import Diagnosis, Finding
@@ -16,7 +15,6 @@ from aura.schemas.contracts import (
     StructuredPriors,
     VisionResult,
 )
-from aura.services.enterprise.dicom_listener import DicomListener
 from aura.services.enterprise.fhir import (
     export_fhir_diagnostic_report,
     export_fhir_observations,
@@ -157,35 +155,42 @@ class TestHL7Integration:
 
 
 class TestDicomTenantResolution:
+    @pytest.fixture(autouse=True)
+    def _require_pacs_deps(self):
+        self.pydicom = pytest.importorskip("pydicom")
+        pytest.importorskip("pynetdicom")
+        from aura.services.enterprise.dicom_listener import DicomListener
+        self.DicomListener = DicomListener
+
     def test_resolve_tenant_from_dataset(self):
-        ds = pydicom.dataset.Dataset()
+        ds = self.pydicom.dataset.Dataset()
         ds.InstitutionName = "Saint Jude Childrens Research"
-        tenant = DicomListener._resolve_tenant_id(None, ds)
+        tenant = self.DicomListener._resolve_tenant_id(None, ds)
         assert tenant == "saint_jude_childrens_research"
 
     def test_resolve_tenant_from_station_name(self):
-        ds = pydicom.dataset.Dataset()
+        ds = self.pydicom.dataset.Dataset()
         ds.StationName = "MRI_SCANNER_BLDG4"
-        tenant = DicomListener._resolve_tenant_id(None, ds)
+        tenant = self.DicomListener._resolve_tenant_id(None, ds)
         assert tenant == "mri_scanner_bldg4"
 
     def test_resolve_tenant_from_association(self):
         event = MagicMock()
         event.assoc.requestor.ae_title = b"PACSHOSPITALB   "
-        tenant = DicomListener._resolve_tenant_id(event, ds=None)
+        tenant = self.DicomListener._resolve_tenant_id(event, ds=None)
         assert tenant == "pacshospitalb"
 
     def test_resolve_tenant_fallback_default(self):
         event = MagicMock()
         event.assoc = None
-        ds = pydicom.dataset.Dataset()
-        tenant = DicomListener._resolve_tenant_id(event, ds)
+        ds = self.pydicom.dataset.Dataset()
+        tenant = self.DicomListener._resolve_tenant_id(event, ds)
         assert tenant == "default"
 
     def test_handle_c_find_tenant_isolation(self):
         mock_dispatch = MagicMock()
         mock_store = MagicMock()
-        listener = DicomListener(mock_dispatch, mock_store)
+        listener = self.DicomListener(mock_dispatch, mock_store)
 
         # Mock list_cases to return only hospital_a cases when queried for hospital_a
         def fake_list_cases(tenant_id=None, **kwargs):
@@ -205,7 +210,7 @@ class TestDicomTenantResolution:
         # Create C-FIND event with InstitutionName = hospital_a
         event = MagicMock()
         event.is_cancelled = False
-        ds = pydicom.dataset.Dataset()
+        ds = self.pydicom.dataset.Dataset()
         ds.InstitutionName = "hospital_a"
         ds.QueryRetrieveLevel = "STUDY"
         ds.PatientID = ""

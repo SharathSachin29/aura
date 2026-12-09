@@ -151,25 +151,47 @@ Over 447 patient-disjoint clinical studies: **86.4% commit** with a median budge
 
 ---
 
-## Quick Start in 60 Seconds
+## Quick Start
 
-AURA runs 100% offline. Pre-trained weights and calibrated temperature scalings are shipped in `aura/artifacts/`.
+AURA runs 100% offline. Calibration tables and fusion backends are shipped in `aura/artifacts/`.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Sivaguru-2008/aura.git
+# 1. Clone the repository (including Git LFS weights when present)
+git clone https://github.com/SharathSachin29/aura.git
 cd aura
+git lfs pull
 
-# 2. Set up environment
+# 2. Set up environment (full vision + test stack; mirrors CI)
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" "torchvision>=0.17,<1"
+pip install -r requirements-docker.txt
 
-# 3. Launch the clinical copilot gateway
+# 3. Launch the clinical copilot gateway (backend + web UI)
 python -m aura.aura_cli serve
 ```
 
-Open **http://localhost:8000** in your browser. Upload any CXR study (or click the sample study in `/app`) to see real-time calibrated triage, conformal prediction sets, and explainability maps.
+> **Minimal fallback mode:** `pip install -r requirements.txt` installs the lightweight dependency set without PyTorch/OpenCV/PACS. If `aura/artifacts/best_model.pt` (DenseNet-121 chest weights) is not present locally, `serve` fails closed by default; pass `AURA_ALLOW_FALLBACK_VISION=1` only for dev/demo fallback testing.
+
+### Web UI & API Endpoints
+Once `uvicorn` starts on `http://127.0.0.1:8000` (or `http://localhost:8000`):
+- **Landing & Clinical Console:** `/` and `/app` (`aura/apps/web/`)
+- **Case History & Report Archive:** `/history`
+- **Quantum Evidence Dashboard:** `/quantum`
+- **API Docs & Liveness:** `/docs` and `/v1/health`
+
+### Environment Configuration & Artifacts
+- **Environment variables:** Copy [`.env.example`](.env.example) to `.env` for overrides (`AURA_AUTH_TOKEN`, `AURA_FUSION_BACKEND=classical|quantum`, `AURA_ALLOW_FALLBACK_VISION`, `AURA_SKIP_BRAIN`, `AURA_MODELS_URL`, `AURA_DB_PATH`, `AURA_SITE_ID`). By default (`AURA_AUTH_TOKEN` unset), the gateway answers loopback requests only.
+- **Chest CXR weights:** `aura/artifacts/best_model.pt` (27.12 MB DenseNet-121, SHA-256 verified by `deploy/preflight.py` and `deploy/fetch_models.py`).
+- **Brain MRI artifacts:** `aura/artifacts/brain/presence_calibration.json`, `aura/artifacts/brain/qkl_classifier.npz`, `aura/artifacts/brain/embeddings/latest.npz` (11.47 MB), `aura/artifacts/brain/sequence_check.joblib` (4.91 MB), and `aura/artifacts/brain/embeddings_official/brats2020_369.npz` (22.10 MB). The ~86 MB BraTS segmentation checkpoint (`aura/artifacts/brain/checkpoints/best_brain_model.pt`) is excluded from Git and fetched separately via `python deploy/fetch_models.py --url <MODELS_URL>` (or bypassed with `--skip-brain` / `AURA_SKIP_BRAIN=1` for chest-only deployments).
+
+### Docker Deployment
+```bash
+# Chest-only image (skips external BraTS segmentation checkpoint)
+docker build --build-arg AURA_SKIP_BRAIN=1 -t aura:latest .
+docker compose up -d
+```
+See [`docs/DOCKER_DEPLOYMENT.md`](docs/DOCKER_DEPLOYMENT.md) and [`docs/HOSPITAL_IT_INSTALL.md`](docs/HOSPITAL_IT_INSTALL.md) for production TLS, Postgres (`--profile postgres`), and token configuration.
 
 ---
 
@@ -194,10 +216,11 @@ All 5 steps passed in 13s.
 ```
 
 ### Level B: Complete Automated Test Suite (~1-2m)
-Run over 70 automated test suites covering DeLong ROC tests, Mondrian conformal coverage, calibration guarantees, and clinical contract schemas:
+Run the automated pytest suite covering DeLong ROC tests, Mondrian conformal coverage, calibration guarantees, RBAC, and clinical contract schemas (`-m "not slow"` skips batch corpus tests that require local MIMIC/BraTS datasets):
 
 ```bash
-pytest aura/tests/ -q
+# Run from the repository root (requires torch, requirements-docker.txt, and best_model.pt)
+python -m pytest -q -m "not slow"
 ```
 
 ### Level C: Statistical Significance & Calibration Audit
@@ -214,17 +237,16 @@ python audit_all.py
 ```
 aura/
 ├── aura/                              # Core Clinical Copilot Package
-│   ├── artifacts/                     # Calibrated weights, temperature scalings, registries
-│   ├── core/                          # Settings, contracts, database models
-│   ├── gateway/                       # FastAPI routes, WebSocket streaming, auth
-│   ├── ml/                            # Machine learning & statistical pipelines
-│   │   ├── vision/                    # DenseNet-121 feature extractors & Grad-CAM
-│   │   ├── quantum/                   # PennyLane & Qiskit 8-qubit VQC circuits
-│   │   ├── fusion/                    # Bayesian PoE, Gated Heads, and VQC heads
-│   │   ├── safety/                    # Conformal sets, ACI, and OOD energy guards
-│   │   └── evaluation/                # DeLong, ECE, Brier, and TOST statistics
-│   ├── tests/                         # 70+ automated pytest test modules
-│   └── ui/                            # Clean, dependency-free clinical interface
+│   ├── apps/web/                      # Zero-build HTML/CSS/JS frontend (console, history, quantum, neuroview)
+│   ├── artifacts/                     # Calibrated weights, fusion .npz, conformal & calibration JSONs
+│   ├── backend/                       # Modality router, MRI foundation pipeline, Thorax & NeuroMind engines
+│   ├── common/                        # Settings ([tool.aura]), EventBus, FSM, data governance
+│   ├── gateway/                       # FastAPI routes, SQLite/Postgres store, migrations, RBAC & audit chain
+│   ├── mimic/                         # MIMIC-IV tabular & multimodal audit pipelines
+│   ├── ml/                            # Vision DenseNet-121 training/eval, DeLong/TOST, V6 & R4 evaluation
+│   ├── schemas/                       # Pydantic clinical contracts & taxonomies
+│   ├── services/                      # Vision, Fusion (PoE/VQC/Ensemble), Safety/ACI, Explain, Report, PACS
+│   └── tests/                         # 67 automated pytest test modules
 │
 ├── bench/                             # Benchmarking & Verification Harnesses
 │   ├── field_audit/                   # Qsim and empirical evaluation scripts
@@ -265,6 +287,15 @@ aura/
 
 ---
 
+## Datasets & Research Limitations
+- **External Dataset Access:** Raw clinical datasets (**MIMIC-CXR**, **CheXpert**, **BraTS 2020**) are credentialed/externally licensed and are **not** redistributed in this repository. Level A verification (`reproduce_paper.py`) runs entirely from pinned derived evidence artifacts; `--full` image regeneration requires local dataset paths (`AURA_MIMIC_ROOT`, `CHEXPERT_ROOT`).
+- **Research & Deployment Caveats:**
+  - Brain MRI segmentation metrics are pooled 2-D slice scores (not directly equivalent to per-case 3-D BraTS challenge baselines; see [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)).
+  - On the `n=69` serving split, the 4-case accuracy gap between classical PoE and quantum VQC is not statistically resolvable (McNemar `p >= 0.125`).
+  - Shipped model weights are research-licensed (MIMIC-CXR / BraTS 2020) and are **not** cleared for commercial clinical deployment (`docs/DATA_LICENSES.md`).
+
+---
+
 ## Citation
 
 If you use AURA in your research, cite the software and manuscript as:
@@ -286,11 +317,13 @@ Or use the machine-readable [`CITATION.cff`](CITATION.cff) file via GitHub's **"
 
 ## Author & Acknowledgements
 
-**Sivaguru Murugan**  
+**Sivaguru Murugan** (Original Author & Lead Researcher)  
 Independent Researcher / Antigravity Research  
 - **Email:** [sivagurumurugan1@gmail.com](mailto:sivagurumurugan1@gmail.com)  
-- **GitHub:** [@Sivaguru-2008](https://github.com/Sivaguru-2008)  
+- **Upstream GitHub:** [@Sivaguru-2008/aura](https://github.com/Sivaguru-2008/aura)  
 - **LinkedIn:** [linkedin.com/in/sivaguru-murugan](https://linkedin.com/in/sivaguru-murugan)  
+
+**Repository Mirror & Audit Packaging:** [SharathSachin29/aura](https://github.com/SharathSachin29/aura) (License: Apache-2.0 — see [`LICENSE`](LICENSE) and [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md)).
 
 We gratefully acknowledge:
 - **Stanford AIMI** for CheXpert dataset access.
