@@ -1,13 +1,17 @@
-"""Fetch the served model weights that are too large to live in git.
+"""Fetch the served model weights that are too large to live in standard Git.
 
-The chest-X-ray path is fully self-contained: every artifact it needs
-(``best_model.pt``, the fusion ``.npz`` backends, the calibration JSON) is
-git-tracked, so ``git clone && docker build`` produces a working chest image.
+The chest-X-ray path uses ``aura/artifacts/best_model.pt`` (27.12 MiB, tracked
+via Git LFS alongside the three brain supporting artifacts:
+``brain/embeddings/latest.npz``, ``brain/sequence_check.joblib``, and
+``brain/embeddings_official/brats2020_369.npz``), together with the Git-tracked
+fusion ``.npz`` backends and calibration JSONs. Clone with Git LFS enabled (or
+run ``git lfs pull``) before running ``docker build`` or ``aura_cli serve``.
 
-The brain-MRI path is not. ``aura/artifacts/brain/checkpoints/`` is excluded by
-.gitignore (the directory is ~300 MB of training state), which means a CI-built
-image has no BraTS model and every brain study 404s or falls through. This
-script closes that gap.
+The BraTS 3D segmentation checkpoint weights under
+``aura/artifacts/brain/checkpoints/`` are excluded by ``.gitignore`` (~300 MB
+total; ~86 MB served checkpoint), which means a fresh clone or CI-built image
+has no BraTS segmentation model and brain studies fall through unless fetched
+with this script.
 
 Two sources, tried in order:
 
@@ -15,7 +19,7 @@ Two sources, tried in order:
    the fast path on the dev machine; nothing is downloaded.
 2. **Release URL** — ``AURA_MODELS_URL`` (or ``--url``) pointing at a base URL
    that serves the ``model_export/`` file names, e.g. a GitHub Release:
-   ``https://github.com/<owner>/aura/releases/download/models-v1``
+   ``https://github.com/SharathSachin29/aura/releases/download/models-v1``
 
 Every file is checked against the SHA-256 in ``KNOWN_SHA256`` (mirrored from
 ``model_export/SHA256SUMS.txt``) before it is moved into place, so a truncated
@@ -71,8 +75,9 @@ ASSETS: dict[str, tuple[str, str, str]] = {
     ),
 }
 
-# Present in model_export/ and git-tracked in the repo already. Listed so
-# --verify-only can confirm the shipped copy has not been corrupted or swapped.
+# Present in model_export/ and tracked via Git LFS in the repository. Listed so
+# --verify-only can confirm the checked-out copy is materialized (not an
+# unpulled LFS pointer) and has not been corrupted or swapped.
 TRACKED_CHECKS: dict[str, str] = {
     "best_model.pt": "6af40ad4eefbe4ef2fdf7399b911c4d8983ec6177eea695f81cb283189a5b4aa",
 }
@@ -144,7 +149,13 @@ def verify_present() -> int:
     for name, expected in TRACKED_CHECKS.items():
         p = ARTIFACTS / name
         if not p.is_file():
-            print(f"  MISSING  {name} (git-tracked - working tree is incomplete)")
+            print(f"  MISSING  {name} (Git LFS tracked - run 'git lfs pull' or check working tree)")
+            missing += 1
+            continue
+        with p.open("rb") as fh:
+            head = fh.read(40)
+        if head.startswith(b"version https://git-lfs.github.com/spec/v1"):
+            print(f"  LFS-PTR  {name} ({p.stat().st_size} bytes) - run 'git lfs pull' to download the weight")
             missing += 1
             continue
         actual = sha256_of(p)

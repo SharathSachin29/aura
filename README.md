@@ -156,7 +156,8 @@ Over 447 patient-disjoint clinical studies: **86.4% commit** with a median budge
 AURA runs 100% offline. Calibration tables and fusion backends are shipped in `aura/artifacts/`.
 
 ```bash
-# 1. Clone the repository (including Git LFS weights when present)
+# 1. Enable Git LFS once and clone the repository (downloads 65.60 MiB of LFS artifacts)
+git lfs install
 git clone https://github.com/SharathSachin29/aura.git
 cd aura
 git lfs pull
@@ -167,11 +168,13 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" "torchvision>=0.17,<1"
 pip install -r requirements-docker.txt
 
-# 3. Launch the clinical copilot gateway (backend + web UI)
+# 3. Verify weights & preflight checks, then launch the clinical copilot gateway
+python deploy/fetch_models.py --verify-only   # expects 4 brain/checkpoints missing unless fetched separately
+python -m deploy.preflight --skip-brain
 python -m aura.aura_cli serve
 ```
 
-> **Minimal fallback mode:** `pip install -r requirements.txt` installs the lightweight dependency set without PyTorch/OpenCV/PACS. If `aura/artifacts/best_model.pt` (DenseNet-121 chest weights) is not present locally, `serve` fails closed by default; pass `AURA_ALLOW_FALLBACK_VISION=1` only for dev/demo fallback testing.
+> **Minimal fallback mode:** `pip install -r requirements.txt` installs the lightweight dependency set without PyTorch/OpenCV/PACS. If `aura/artifacts/best_model.pt` is missing or only an unpulled Git LFS pointer (~130 bytes), `serve` and `deploy.preflight` fail closed by default; run `git lfs pull` to materialize the DenseNet-121 weights, or pass `AURA_ALLOW_FALLBACK_VISION=1` only for dev/demo fallback testing.
 
 ### Web UI & API Endpoints
 Once `uvicorn` starts on `http://127.0.0.1:8000` (or `http://localhost:8000`):
@@ -182,8 +185,12 @@ Once `uvicorn` starts on `http://127.0.0.1:8000` (or `http://localhost:8000`):
 
 ### Environment Configuration & Artifacts
 - **Environment variables:** Copy [`.env.example`](.env.example) to `.env` for overrides (`AURA_AUTH_TOKEN`, `AURA_FUSION_BACKEND=classical|quantum`, `AURA_ALLOW_FALLBACK_VISION`, `AURA_SKIP_BRAIN`, `AURA_MODELS_URL`, `AURA_DB_PATH`, `AURA_SITE_ID`). By default (`AURA_AUTH_TOKEN` unset), the gateway answers loopback requests only.
-- **Chest CXR weights:** `aura/artifacts/best_model.pt` (27.12 MB DenseNet-121, SHA-256 verified by `deploy/preflight.py` and `deploy/fetch_models.py`).
-- **Brain MRI artifacts:** `aura/artifacts/brain/presence_calibration.json`, `aura/artifacts/brain/qkl_classifier.npz`, `aura/artifacts/brain/embeddings/latest.npz` (11.47 MB), `aura/artifacts/brain/sequence_check.joblib` (4.91 MB), and `aura/artifacts/brain/embeddings_official/brats2020_369.npz` (22.10 MB). The ~86 MB BraTS segmentation checkpoint (`aura/artifacts/brain/checkpoints/best_brain_model.pt`) is excluded from Git and fetched separately via `python deploy/fetch_models.py --url <MODELS_URL>` (or bypassed with `--skip-brain` / `AURA_SKIP_BRAIN=1` for chest-only deployments).
+- **Git LFS weights (65.60 MiB / 68.79 MB across 4 files):**
+  - `aura/artifacts/best_model.pt` (27.12 MiB DenseNet-121 chest CXR checkpoint; SHA-256 verified by `deploy/preflight.py` and `deploy/fetch_models.py`)
+  - `aura/artifacts/brain/embeddings/latest.npz` (11.47 MiB BraTS embedding cache)
+  - `aura/artifacts/brain/sequence_check.joblib` (4.91 MiB MRI sequence classifier)
+  - `aura/artifacts/brain/embeddings_official/brats2020_369.npz` (22.10 MiB 369-subject BraTS 2020 embedding index)
+- **External Brain MRI segmentation checkpoints (Brain MRI full-model inference incomplete by default):** `aura/artifacts/brain/checkpoints/best_brain_model.pt` and split components (`brain_encoder.pt`, `brain_decoder.pt`, `brain_embedding_head.pt`; ~300 MB total) are excluded from Git/LFS and are **not** present on disk in a fresh clone (nor in the current repo checkout without an external `model_export/` bundle). Until those weights are supplied via `python deploy/fetch_models.py --from-local ...` or `--url <MODELS_URL>`, **Brain MRI full-model inference remains incomplete**: embedding lookup and sequence checks work (`brain/embeddings/latest.npz`, `brain/sequence_check.joblib`, `brain/presence_calibration.json`, `brain/qkl_classifier.npz`), while full BraTS segmentation/encoder-decoder inference falls back / degrades (use `python -m deploy.preflight --skip-brain` or `AURA_SKIP_BRAIN=1` for chest-only deployments).
 
 ### Docker Deployment
 ```bash
@@ -290,6 +297,7 @@ aura/
 ## Datasets & Research Limitations
 - **External Dataset Access:** Raw clinical datasets (**MIMIC-CXR**, **CheXpert**, **BraTS 2020**) are credentialed/externally licensed and are **not** redistributed in this repository. Level A verification (`reproduce_paper.py`) runs entirely from pinned derived evidence artifacts; `--full` image regeneration requires local dataset paths (`AURA_MIMIC_ROOT`, `CHEXPERT_ROOT`).
 - **Research & Deployment Caveats:**
+  - **Brain MRI full-model inference is incomplete without external checkpoints:** The repository ships BraTS embeddings and sequence/presence classifiers, but omits the `aura/artifacts/brain/checkpoints/*.pt` segmentation weights (`best_brain_model.pt`, `brain_encoder.pt`, `brain_decoder.pt`, `brain_embedding_head.pt`) due to size/licensing constraints. Full end-to-end 3D Brain MRI neural inference is unavailable until those weights are installed via `deploy/fetch_models.py` and paired with volumetric MRI inputs.
   - Brain MRI segmentation metrics are pooled 2-D slice scores (not directly equivalent to per-case 3-D BraTS challenge baselines; see [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)).
   - On the `n=69` serving split, the 4-case accuracy gap between classical PoE and quantum VQC is not statistically resolvable (McNemar `p >= 0.125`).
   - Shipped model weights are research-licensed (MIMIC-CXR / BraTS 2020) and are **not** cleared for commercial clinical deployment (`docs/DATA_LICENSES.md`).
