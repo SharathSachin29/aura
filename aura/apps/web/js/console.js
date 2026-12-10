@@ -50,7 +50,10 @@ window.CONSOLE = (() => {
     const grid = $("c-grid");
     grid.classList.add("assembling");
     try {
-      const [health, casesData] = await Promise.all([api("/v1/health"), api("/v1/studies")]);
+      const [health, casesData, capabilities] = await Promise.all([
+        api("/v1/health"), api("/v1/studies"), api("/v1/engines").catch(() => null)
+      ]);
+      S.engines = capabilities?.engines || [];
       S.cases = casesData.cases || [];
       if (casesData.dx_labels) DX_LABEL = casesData.dx_labels;
       if (casesData.ev_labels) EV_LABEL = casesData.ev_labels;
@@ -78,6 +81,12 @@ window.CONSOLE = (() => {
       <span class="c-chip">coverage <b>90%</b></span>
       <span class="c-chip">worklist <b>${h.cases}</b></span>
       <span class="c-chip">status <b>${h.trained ? "trained" : "untrained"}</b></span>`;
+    const brain = (S.engines || []).find((engine) => engine.engine_id === "neuromind");
+    const chip = document.createElement("span");
+    chip.className = "c-chip";
+    chip.textContent = `brain MRI: ${brain?.status === "available" ? "available" : "unavailable"}`;
+    chip.title = brain?.description || "Brain MRI availability could not be verified";
+    $("c-chips").appendChild(chip);
   }
 
   function clock() {

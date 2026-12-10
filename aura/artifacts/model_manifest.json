@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "note": "Integrity pins do not grant redistribution rights. Brain validation remains unavailable until approved exports are installed.",
+  "artifacts": {
+    "brain/checkpoints/best_brain_model.pt": {
+      "sha256": "732ff9b5afdd09f7db58a6f04b1981087560608fe33b2b5d94f9eff1b2cfc958",
+      "export_name": "brain_mri_multitask.pt",
+      "purpose": "served BraTS multi-task brain model (5 heads, FLAIR-driven)",
+      "redistribution": "unresolved; research use only pending governing agreement review"
+    },
+    "brain/checkpoints/brain_encoder.pt": {
+      "sha256": "80659cae150ebadff8792040f487dcb585e669f7392e0420cda7b471b5488479",
+      "export_name": "brain_mri_encoder.pt",
+      "purpose": "brain encoder component",
+      "redistribution": "unresolved; research use only pending governing agreement review"
+    },
+    "brain/checkpoints/brain_decoder.pt": {
+      "sha256": "ec01e35bd388cfa591f3e0dd79f60ae256b3d6f048321912370adb9ba8f9c988",
+      "export_name": "brain_mri_decoder.pt",
+      "purpose": "brain decoder / segmentation head",
+      "redistribution": "unresolved; research use only pending governing agreement review"
+    },
+    "brain/checkpoints/brain_embedding_head.pt": {
+      "sha256": "ee65d7abf4b98d01acd1df204cfaf4afdb9196b7e659d8f1b19c4899fc3b8278",
+      "export_name": "brain_mri_embedding_head.pt",
+      "purpose": "brain embedding head",
+      "redistribution": "unresolved; research use only pending governing agreement review"
+    },
+    "best_model.pt": {
+      "sha256": "6af40ad4eefbe4ef2fdf7399b911c4d8983ec6177eea695f81cb283189a5b4aa",
+      "purpose": "served chest checkpoint",
+      "redistribution": "unresolved; research use only pending governing agreement review"
+    },
+    "brain/embeddings/latest.npz": {
+      "sha256": "6296c07db484a231f320749ed804fedbf4ae8feb8e90cb05c3d14dabe0fc5512",
+      "purpose": "existing LFS auxiliary artifact; not proof of working neural MRI inference",
+      "redistribution": "unresolved"
+    },
+    "brain/embeddings_official/brats2020_369.npz": {
+      "sha256": "590bf7c61287cf3f9c2f09f7f9ab615ed9d70d811204a0d7f1e799f8ab0eacb5",
+      "purpose": "existing LFS auxiliary artifact; not proof of working neural MRI inference",
+      "redistribution": "unresolved"
+    },
+    "brain/sequence_check.joblib": {
+      "sha256": "ee0331f2b3f865bcefe0e9f26590a82a5b67e8299b8a8f6bc7c0221a076a0b1f",
+      "purpose": "existing LFS auxiliary artifact; not proof of working neural MRI inference",
+      "redistribution": "unresolved"
+    }
+  }
+}

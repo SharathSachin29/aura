@@ -1,2 +1,2 @@
-# Core runtime dependencies for AURA
--r aura/requirements.txt
+# Native runtime; setup scripts install the verified lock and CPU/GPU torch wheel.
+-r requirements-native.txt

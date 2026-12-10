@@ -62,7 +62,8 @@ class OllamaCopilotClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT) as client:
+            # Local medical prompts must not inherit a workstation's HTTP/SOCKS proxy.
+            async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT, trust_env=False) as client:
                 payload["model"] = await self._resolve_model(client)
                 resp = await client.post(
                     f"{self.base_url}/api/chat",

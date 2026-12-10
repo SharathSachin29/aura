@@ -127,6 +127,20 @@ def test_raw_coupling_is_not_the_patient_attributable_quantity():
     assert empty.total_coupling > 0.0
 
 
+def test_baseline_cache_separates_circuit_structure_when_object_ids_are_reused(monkeypatch):
+    from aura.services.fusion import qmeasure
+    # Deterministically reproduce the recycled-address collision seen in the full
+    # suite. The fixed implementation does not use object identity as a cache key.
+    monkeypatch.setattr(qmeasure, "id", lambda _: 42, raising=False)
+    qmeasure._BASELINE_CACHE.clear()
+    empty = np.zeros(N_QUBITS)
+    product = measure_entanglement(make_model(entangler="none"), empty)
+    ring = measure_entanglement(make_model(entangler="ring"), empty)
+    assert product.baseline_coupling < CORRELATION_FLOOR
+    assert ring.baseline_coupling == pytest.approx(ring.total_coupling, abs=1e-12)
+    assert ring.baseline_coupling > 0.0
+
+
 def test_measurement_entropy_is_bounded_by_the_register_width(evidence):
     result = measure_entanglement(make_model(), evidence)
     assert 0.0 <= result.measurement_entropy_bits <= N_QUBITS + 1e-9

@@ -1,7 +1,6 @@
-# AURA P0 — pinned to what the offline demo needs.
-# The environment already ships torch/torchvision; they are optional here
-# (the vision engine uses a numpy feature model + occlusion saliency so the
-# demo runs on CPU with no model downloads). PennyLane powers real quantum fusion.
+# Shared Python dependencies. Native serving additionally requires the complete
+# stack in requirements-native.txt; setup installs requirements-native.lock and
+# an explicitly selected official torch/torchvision wheel pair.
 numpy>=1.26
 scipy>=1.11
 scikit-learn>=1.3

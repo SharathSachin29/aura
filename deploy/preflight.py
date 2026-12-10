@@ -1,6 +1,6 @@
 """AURA deployment preflight — fail loudly at boot, never silently at 3 a.m.
 
-Run before uvicorn. Exits non-zero with a readable report if the container
+Run before uvicorn. Exits non-zero with a readable report if the service
 cannot serve what it claims to serve.
 
 Why this exists
@@ -9,7 +9,7 @@ Three code paths turn a broken deployment into a *healthy-looking* one:
 
 1. ``services/vision/engine.py`` falls back to a numpy feature model when
    ``AURA_ALLOW_FALLBACK_VISION=1`` — the comment above it says "dev/test only",
-   but the old Dockerfile set it to 1 unconditionally. The container then serves
+   but enabling it in normal startup permits the service to return
    fabricated chest findings and ``/v1/health`` still returns ``{"status":"ok"}``.
 2. ``gateway/app.py`` wraps ``install_router()`` in ``try/except`` and only
    prints a warning — a router failure means every ``/v1/studies/analyze`` and
@@ -23,7 +23,7 @@ Usage
 -----
     python deploy/preflight.py              # full check, exit 1 on failure
     python deploy/preflight.py --warn-only  # report but always exit 0
-    python deploy/preflight.py --skip-brain # chest-only image (no 86 MB weight)
+    python deploy/preflight.py --skip-brain # chest-only operation (no 86 MB weight)
 """
 from __future__ import annotations
 
@@ -101,14 +101,14 @@ def check_imports() -> None:
             _fail(
                 f"import {mod}",
                 f"{type(exc).__name__}: {exc}  ({why})",
-                f"add '{mod}' to requirements-docker.txt and rebuild",
+                f"add '{mod}' to requirements-native.txt and reinstall the native environment",
             )
 
 
 # --------------------------------------------------------------------------- #
 # 2. Served artifacts
 # --------------------------------------------------------------------------- #
-# Everything here is git-tracked, so a plain `git clone` + `docker build` has it.
+# Everything here is git-tracked, so a plain `git clone` + native setup has it.
 # Missing entries are always an error, never downgraded by --skip-brain.
 TRACKED_ARTIFACTS = [
     ("best_model.pt", "served DenseNet-121 chest CXR weights"),
@@ -141,7 +141,7 @@ def check_artifacts(skip_brain: bool) -> None:
         _fail(
             "artifacts/ directory",
             f"{ARTIFACTS} does not exist",
-            "check the Dockerfile COPY step and .dockerignore",
+            "restore the tracked file or re-run Git LFS checkout",
         )
         return
 
@@ -153,7 +153,7 @@ def check_artifacts(skip_brain: bool) -> None:
             _fail(
                 f"artifact {rel}",
                 f"missing or empty: {p}  ({why})",
-                "this file is git-tracked — check .dockerignore did not exclude it",
+                "this file is git-tracked — restore it from the tracked source",
             )
 
     for rel, why in BRAIN_ARTIFACTS:
@@ -170,7 +170,7 @@ def check_artifacts(skip_brain: bool) -> None:
                 f"artifact {rel}",
                 f"missing: {p}  ({why})",
                 "gitignored weight — run `python deploy/fetch_models.py`, "
-                "or build with --build-arg AURA_SKIP_BRAIN=1 for a chest-only image",
+                "or build with --build-arg AURA_SKIP_BRAIN=1 for a chest-only operation",
             )
 
     # Licence posture: research-licensed weights serve research and pilots, not a sale.
@@ -209,7 +209,7 @@ def check_vision_engine() -> None:
         _warn(
             "AURA_ALLOW_FALLBACK_VISION=1",
             "the numpy fallback vision model is ENABLED. If the DenseNet weights fail "
-            "to load, the container will serve fabricated findings and still report "
+            "to load, the service will serve fabricated findings and still report "
             "healthy. Unset this for anything judge- or patient-facing.",
         )
 
@@ -259,7 +259,7 @@ def check_router() -> None:
             "modality router",
             f"{type(exc).__name__}: {exc}",
             "gateway/app.py only WARNS on this — /v1/studies/analyze and every brain "
-            "MRI route would 404 while the container reports healthy",
+            "MRI route would 404 while the service reports healthy",
         )
 
 
@@ -290,7 +290,7 @@ def check_access_control() -> None:
 
     With a token set, every /v1 data route needs it. With no token, the gateway serves
     direct connections from this machine only: right for the offline single-box demo,
-    and it means a container with no token is reachable by nothing but its own
+    and it means a service with no token is reachable by nothing but its own
     healthcheck, which the WARN below spells out. ``AURA_ALLOW_OPEN_ACCESS=1`` with no
     token restores the old wide-open behaviour (GET /v1/cases enumerates case ids; the
     FHIR/HL7 exporters emit records built for another system to ingest), so it gets the
@@ -321,7 +321,7 @@ def check_access_control() -> None:
         _warn(
             "authentication",
             "no AURA_AUTH_TOKEN - the API answers only direct requests from this machine; "
-            "network clients (including a browser reaching a container) get 403. Right "
+            "network clients (including a browser reaching a service) get 403. Right "
             "for a single-box demo. To serve a network, set a token: "
             'python -c "import secrets;print(secrets.token_urlsafe(32))"',
         )
@@ -354,7 +354,7 @@ def check_database() -> None:
     """The case store and audit ledger must be reachable, and must be this site's.
 
     SQLite needs only a writable directory; PostgreSQL needs the server up and the
-    credentials right. Failing here stops the container at boot rather than on the
+    credentials right. Failing here stops the service at boot rather than on the
     first upload. The site check catches a server pointed at another hospital's
     database before it serves a request (the gateway refuses too; this says so earlier
     and more plainly). Read-only: never creates a table or a file.
@@ -399,7 +399,7 @@ def check_database() -> None:
     except Exception as exc:
         _fail("case store", f"cannot connect: {type(exc).__name__}: {exc}",
               "check AURA_DATABASE_URL (host, credentials, database) or AURA_DB_PATH; "
-              "with docker compose, start the database with --profile postgres")
+              "start an authorized native PostgreSQL service before retrying")
         return
     _ok(f"{dialect} reachable {DIM}({shown}){RESET}")
     _site_report(s.site_id, bound=bound)

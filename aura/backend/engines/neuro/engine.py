@@ -775,8 +775,20 @@ def register_neuromind_engine(
     registry: EngineRegistry | None = None,
 ) -> None:
     """Bind the NeuroMind engine to live gateway handles and register it."""
-    (registry or default_registry).register(
+    from dataclasses import replace
+    from .availability import validated_brain_engine
+
+    vision, reason = validated_brain_engine()
+    descriptor = replace(
         NeuroMindEngine.descriptor,
-        lambda: NeuroMindEngine(pipeline, store, on_case_created),
-        replace=True,
+        status=EngineStatus.AVAILABLE if vision is not None else EngineStatus.UNAVAILABLE,
+        description=(NeuroMindEngine.descriptor.description if vision is not None
+                     else f"Brain MRI neural inference unavailable: {reason}"),
     )
+
+    def factory():
+        engine = NeuroMindEngine(pipeline, store, on_case_created)
+        engine._vision = vision
+        return engine
+
+    (registry or default_registry).register(descriptor, factory, replace=True)

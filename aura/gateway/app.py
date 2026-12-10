@@ -81,9 +81,11 @@ async def lifespan(app: FastAPI):
         # Start mock PACS DICOM listener on port 11112
         try:
             from aura.services.enterprise.dicom_listener import DicomListener
-            listener = DicomListener(state["dispatch"], store, port=11112)
-            listener.start()
-            state["dicom_listener"] = listener
+            if os.environ.get("AURA_ENABLE_DICOM_LISTENER", "0") == "1":
+                listener = DicomListener(state["dispatch"], store,
+                                         port=int(os.environ.get("AURA_DICOM_PORT", "11112")))
+                listener.start()
+                state["dicom_listener"] = listener
         except Exception as dle:
             print(f"[gateway] WARNING: mock DICOM listener failed to start: {dle!r}")
             
@@ -126,7 +128,6 @@ async def lifespan(app: FastAPI):
 
     # PRODUCTION: Seeding has been disabled. The worklist starts empty.
     # Only newly uploaded images appear in the active session.
-    import os
     source = os.environ.get("AURA_DATA_SOURCE", "mimic").lower()
     print(f"[gateway] ready — 0 cases in active session (worklist empty on startup, fusion backend: {pipeline.fusion.backend}).")
     yield

@@ -1117,7 +1117,7 @@ The evolutionary stages of the AURA platform:
 * **Maturity**: QAE and QKL are integrated as production-ready extensions.
 
 ### Version 3 (Target: 6 Months)
-* **What is Added**: Quantum Bayesian Network (QBN) reasoner; Quantum Multi-modal Fusion (QMMF) joint coordinator; Docker container packaging.
+* **What is Added**: Quantum Bayesian Network (QBN) reasoner; Quantum Multi-modal Fusion (QMMF) joint coordinator; native Windows/Ubuntu startup scripts.
 * **What Changes**: The independent clinical reasoner is upgraded to a joint QBN. The event bus orchestrates joint chest/brain pipelines.
 * **Untouched**: Preprocessing routines; ACI feedback loops.
 * **Removed**: Classical independent likelihood ratio math.

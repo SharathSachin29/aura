@@ -17,10 +17,11 @@ from pynetdicom.sop_class import (
 import pydicom
 
 class DicomListener:
-    def __init__(self, dispatch_service, store, port=11112):
+    def __init__(self, dispatch_service, store, port=11112, host="127.0.0.1"):
         self.dispatch = dispatch_service
         self.store = store
         self.port = port
+        self.host = host
         self.ae = AE(ae_title=b"AURA_PACS")
         
         # Add supported presentation contexts for storage SCP
@@ -42,7 +43,7 @@ class DicomListener:
                 (evt.EVT_C_FIND, self.handle_c_find),
             ]
             try:
-                self.server = self.ae.start_server(("", self.port), block=False, evt_handlers=handlers)
+                self.server = self.ae.start_server((self.host, self.port), block=False, evt_handlers=handlers)
                 print(f"[DICOM Listener] Started C-STORE/C-FIND SCP on port {self.port}")
                 self.server.serve_forever()
             except Exception as e:

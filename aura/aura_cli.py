@@ -29,7 +29,8 @@ import subprocess
 from pathlib import Path
 
 if sys.platform == "win32":
-    venv_python = os.environ.get("AURA_VENV_PYTHON", r"E:\AURA\venv\Scripts\python.exe")
+    venv_python = os.environ.get("AURA_VENV_PYTHON", str(
+        Path(__file__).resolve().parent.parent / ".venv" / "Scripts" / "python.exe"))
     if os.path.exists(venv_python) and sys.executable.lower() != venv_python.lower():
         torch_ok = False
         try:
@@ -97,11 +98,8 @@ def cmd_bench(argv: list[str]) -> None:
 
 def cmd_serve(argv: list[str]) -> None:
     port = int(argv[0]) if argv else 8000
-    import uvicorn
-    if _need_training():
-        print("[aura] no trained models found - training first ...")
-        cmd_train([])
-    uvicorn.run("aura.gateway.app:app", host="127.0.0.1", port=port, log_level="info")
+    from deploy.native import start
+    start(port, check_only=False)
 
 
 def cmd_demo(argv: list[str]) -> None:

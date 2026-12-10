@@ -34,7 +34,7 @@ import numpy as np
 import torch
 
 from aura.backend.core.shared.logging import get_logger
-from .checkpoint import CheckpointMeta, load_network_checkpoint
+from .checkpoint import CheckpointMeta, load_network_checkpoint, _load
 from .config import BrainVisionConfig, ModelConfig
 from .dataset import decode_size, fit_to_grid, normalize_slice
 from .errors import ModelNotTrained
@@ -377,7 +377,7 @@ class BrainVisionEngine:
 def _model_config_from_checkpoint(path: Path, fallback: ModelConfig,
                                   device: str) -> ModelConfig:
     """Rebuild the model configuration the checkpoint was trained with."""
-    payload = torch.load(path, map_location=device, weights_only=False)
+    payload = _load(path, device)
     architecture = (payload.get("meta") or {}).get("architecture") or {}
     if not architecture:
         log.warning("the checkpoint carries no architecture record; using the "

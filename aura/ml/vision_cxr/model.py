@@ -60,16 +60,16 @@ class DenseNet121CXR(nn.Module):
     ``return_features=True`` on forward also returns the pre-pool feature map, which
     the trainer feeds to the Total-Variation regulariser (see ``losses.py``).
     """
-    def __init__(self, num_classes=7, luma_coeffs=LUMA_BT601):
+    def __init__(self, num_classes=7, luma_coeffs=LUMA_BT601, *, pretrained=True):
         super().__init__()
 
         # Load DenseNet121 with ImageNet weights, handling API differences across versions.
         try:
             from torchvision.models import densenet121, DenseNet121_Weights
-            self.densenet = densenet121(weights=DenseNet121_Weights.DEFAULT)
+            self.densenet = densenet121(weights=DenseNet121_Weights.DEFAULT if pretrained else None)
         except ImportError:
             from torchvision.models import densenet121
-            self.densenet = densenet121(pretrained=True)
+            self.densenet = densenet121(pretrained=pretrained)
 
         # Grayscale conv0 via luminance-weighted summation of the pretrained RGB filters.
         self.densenet.features.conv0 = luminance_init_conv0(

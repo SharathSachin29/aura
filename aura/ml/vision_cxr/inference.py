@@ -15,7 +15,9 @@ class VisionModel:
         self.device = device or os.environ.get("AURA_DEVICE")
         if not self.device:
             self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.model = DenseNet121CXR(num_classes=len(FINDINGS))
+        # The complete served state dict replaces every parameter and buffer.
+        # ImageNet initialization adds a network dependency without changing outputs.
+        self.model = DenseNet121CXR(num_classes=len(FINDINGS), pretrained=False)
         
         # Load weights. weights_only=True runs torch's safe unpickler so a tampered
         # checkpoint on the serving path cannot execute arbitrary code (audit

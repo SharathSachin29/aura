@@ -309,12 +309,18 @@ _BASELINE_CACHE: dict[tuple, tuple[np.ndarray, float]] = {}
 
 
 def _baseline_for(model: Any, reference: np.ndarray) -> tuple[np.ndarray, float]:
-    key = (id(model), model.theta.tobytes(), reference.tobytes())
+    # Object addresses can be reused after GC, and ring/product models may have
+    # identical theta values. The circuit structure belongs in the cache key.
+    key = (model.n_qubits, model.n_layers, getattr(model, "entangler", "ring"),
+           model.theta.dtype.str, model.theta.shape, model.theta.tobytes(),
+           reference.dtype.str, reference.shape, reference.tobytes())
     cached = _BASELINE_CACHE.get(key)
     if cached is None:
         correlation, _ = _correlators(model, reference)
         entropy = model.measurement_entropy(reference)
         cached = (correlation, entropy)
+        if len(_BASELINE_CACHE) >= 128:
+            _BASELINE_CACHE.pop(next(iter(_BASELINE_CACHE)))
         _BASELINE_CACHE[key] = cached
     return cached
 

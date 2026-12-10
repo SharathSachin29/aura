@@ -61,6 +61,7 @@ markers = [
     "slow: batch validation over the real image corpora (deselect with -m 'not slow')",
 ]
 asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     "error::pytest.PytestUnknownMarkWarning",
 ]

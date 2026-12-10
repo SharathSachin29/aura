@@ -65,7 +65,7 @@ _ALLOWED_CONTENT_TYPES = {
 # allowlist rather than a denylist: a new endpoint is protected by default, and
 # forgetting to register it fails closed (401) instead of silently exposing a case.
 #   /v1/health  — liveness/readiness probes run before any credential is injected
-#                 (docker-compose healthcheck, k8s probes). Returns no case data.
+#                 (native health probes). Returns no case data.
 #   /v1/auth/status,
 #   /v1/auth/session
 #               — the sign-in handshake. Status says only whether this caller must

@@ -5,7 +5,7 @@ via Git LFS alongside the three brain supporting artifacts:
 ``brain/embeddings/latest.npz``, ``brain/sequence_check.joblib``, and
 ``brain/embeddings_official/brats2020_369.npz``), together with the Git-tracked
 fusion ``.npz`` backends and calibration JSONs. Clone with Git LFS enabled (or
-run ``git lfs pull``) before running ``docker build`` or ``aura_cli serve``.
+run ``git lfs pull``) before running native startup.
 
 The BraTS 3D segmentation checkpoint weights under
 ``aura/artifacts/brain/checkpoints/`` are excluded by ``.gitignore`` (~300 MB
@@ -247,7 +247,7 @@ def main() -> int:
         print("Options:")
         print(f"  - point --from-local at a directory containing {', '.join(ASSETS)}")
         print("  - publish model_export/ as a GitHub Release and set AURA_MODELS_URL")
-        print("  - build a chest-only image: docker build --build-arg AURA_SKIP_BRAIN=1 .")
+        print("  - run chest-only: set AURA_SKIP_BRAIN=1 before native startup")
         return 1
 
     print("All served weights installed.")

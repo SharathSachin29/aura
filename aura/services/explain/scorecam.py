@@ -21,7 +21,7 @@ from .methods import _resize01, _target_index
 
 
 def score_cam(backbone, img: np.ndarray, finding: Finding,
-              batch: int = 64, max_channels: int | None = None,
+              batch: int = 8, max_channels: int | None = None,
               out_size: int = 64) -> np.ndarray:
     """Score-CAM heatmap for one finding.
 
@@ -47,34 +47,37 @@ def score_cam(backbone, img: np.ndarray, finding: Finding,
 
     h = backbone.cam_layer.register_forward_hook(fwd_hook)
     try:
-        with torch.no_grad():
+        if batch < 1:
+            raise ValueError("Score-CAM batch must be positive")
+        with torch.inference_mode():
             x = backbone._to_tensor(img)               # (1,C_in,224,224)
             base_logits = backbone._pathology_logits(x)
-            A = acts["v"][0]                            # (C,h,w)
+            A = acts.pop("v")[0]                        # (C,h,w)
+            h.remove()  # masked forwards must not retain another feature batch
             C, Hf, Wf = A.shape
             H, W = x.shape[-2], x.shape[-1]
 
-            # Upsample every activation channel to input size, min-max per channel.
-            masks = F.interpolate(A[None], size=(H, W), mode="bilinear",
-                                  align_corners=False)[0]      # (C,H,W)
-            flat = masks.view(C, -1)
-            mn = flat.min(dim=1, keepdim=True).values
-            mx = flat.max(dim=1, keepdim=True).values
-            norm = (flat - mn) / (mx - mn + 1e-9)
-            masks = norm.view(C, 1, H, W)
-
-            # Optionally keep only the most active channels (cost control).
+            # Preserve the existing optional channel selection, computing energy
+            # in chunks instead of materializing all 1024 full-resolution masks.
             if max_channels is not None and C > max_channels:
-                energy = flat.sum(dim=1)
+                energy = torch.cat([
+                    F.interpolate(A[start:start + batch][None], size=(H, W),
+                                  mode="bilinear", align_corners=False)[0].flatten(1).sum(1)
+                    for start in range(0, C, batch)
+                ])
                 keep = torch.topk(energy, max_channels).indices
-                masks = masks[keep]
                 A = A[keep]
-                C = masks.shape[0]
+                C = A.shape[0]
 
             base_score = torch.sigmoid(base_logits[0, idx])
             weights = torch.zeros(C, device=x.device)
             for start in range(0, C, batch):
-                mb = masks[start:start + batch]                # (b,1,H,W)
+                masks = F.interpolate(A[start:start + batch][None], size=(H, W),
+                                      mode="bilinear", align_corners=False)[0]
+                flat = masks.flatten(1)
+                mn = flat.min(1, keepdim=True).values
+                mx = flat.max(1, keepdim=True).values
+                mb = ((flat - mn) / (mx - mn + 1e-9)).view(-1, 1, H, W)
                 masked = x * mb                                # broadcast over channels
                 logits = backbone._pathology_logits(masked)    # (b,n_findings)
                 s = torch.sigmoid(logits[:, idx])

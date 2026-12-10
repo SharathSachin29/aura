@@ -25,14 +25,14 @@ software runs inside the hospital, on the hospital's data, and nothing leaves th
 |---|---|---|---|
 | **MIMIC-CXR** (Beth Israel Deaconess, via PhysioNet) | PhysioNet Credentialed Health Data License 1.5.0, plus the matching data use agreement. Requires credentialing and CITI training | The licence limits use to "the sole purpose of lawful use in scientific research and no other". It does not address models trained on the data. **Get legal review and ask MIT-LCP before any commercial use** | **Served:** `best_model.pt` (chest DenseNet-121), `vision_serving_calibration.json`, `fusion_*.npz`, `safety*.npz`, `conformal_mondrian.npy` |
 | **BraTS 2020** (UPenn CBICA; source scans include TCIA collections) | The challenge data page grants use "in your own research" and requires citing three core papers. It gives no commercial terms, and calls MLPerf benchmark submissions non-commercial use | Not granted. **Ask the organisers, and check the terms of the underlying TCIA collections** | **Served:** `brain/checkpoints/best_brain_model.pt`, `brain/presence_calibration.json`, `brain/qkl_classifier.npz`, `brain/embeddings/latest.npz` |
-| **CheXpert** (Stanford) | Stanford University Dataset Research Use Agreement. Secondary sources describe it as non-commercial research only, with no redistribution | **Excluded** by the agreement as described. Treat CheXpert-trained weights as unsellable | **Not served.** `vision_cnn_chexpert.pt` and `vision_cnn_chexpert_last.pt` (trained weights), `chexpert_evidence.npz` (derived evaluation data). All three are excluded from Docker images by `.dockerignore`. `chexpert_external.json` (aggregate metrics only) stays |
+| **CheXpert** (Stanford) | Stanford University Dataset Research Use Agreement. Secondary sources describe it as non-commercial research only, with no redistribution | **Excluded** by the agreement as described. Treat CheXpert-trained weights as unsellable | **Not served.** `vision_cnn_chexpert.pt` and `vision_cnn_chexpert_last.pt` (trained weights), `chexpert_evidence.npz` (derived evaluation data). All three must be excluded from any distributable bundle pending review. `chexpert_external.json` (aggregate metrics only) stays |
 | **torchxrayvision `densenet121-res224-mimic_ch`** | Model weights trained on MIMIC-CXR; the MIMIC terms flow through | Same as MIMIC-CXR | Used only for the label cross-check (`artifacts/kappa_crosscheck.json`), never served |
 
 ## What this changes in practice
 
 - **External validation on CheXpert is fine.** It is research use. Publishing aggregate
   metrics from it is what the dataset exists for.
-- **Shipping CheXpert-trained weights is not.** They are excluded from every Docker image,
+- **Shipping CheXpert-trained weights is not.** They must be excluded from distributable bundles,
   and no serving code loads them (checked 2026-09-12: no `.py` references
   `vision_cnn_chexpert`).
 - **Selling the current chest or brain model requires one of the two paths above.** A pilot

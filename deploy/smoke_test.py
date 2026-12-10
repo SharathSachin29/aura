@@ -7,7 +7,7 @@ model card -> access control.
 Two modes, one set of assertions:
 
     python deploy/smoke_test.py                     # in-process, via TestClient
-    python deploy/smoke_test.py --url http://localhost:8000   # against a container
+    python deploy/smoke_test.py --url http://localhost:8000   # against a native server
 
 Against a server with ``AURA_AUTH_TOKEN`` set, pass the same token (``--token``, or
 export ``AURA_AUTH_TOKEN`` in the shell running this script). Every request then
@@ -90,10 +90,11 @@ class _Client:
             raw = exc.read().decode()
             return exc.code, _json_or_none(raw), raw
 
-    def post_file(self, path: str, file_path: Path):
+    def post_file(self, path: str, file_path: Path, authenticated: bool = True):
+        headers = self.headers if authenticated else {}
         if self._tc is not None:
             with file_path.open("rb") as fh:
-                r = self._tc.post(path, headers=self.headers,
+                r = self._tc.post(path, headers=headers,
                                   files={"file": (file_path.name, fh, "image/jpeg")})
             return r.status_code, _json_or_none(r.text), r.text
 
@@ -112,7 +113,7 @@ class _Client:
             f"{self.base}{path}",
             data=body,
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
-                     **self.headers},
+                     **headers},
             method="POST",
         )
         try:
@@ -226,8 +227,12 @@ def run(client: _Client, expect_brain: bool) -> int:
         # A token was supplied, so the server should demand one: prove a request
         # without it is refused rather than assuming it.
         check("server requires a token", bool(body and body.get("auth_required")), str(body))
-        code, _, text = client.get("/v1/cases", authenticated=False)
-        check("GET /v1/cases without a token -> 401", code == 401, f"got {code}")
+        for path in ("/v1/cases", "/v1/engines", "/v1/model-card"):
+            code, _, text = client.get(path, authenticated=False)
+            check(f"GET {path} without a token -> 401", code == 401, f"got {code}")
+        if SAMPLE.is_file():
+            code, _, text = client.post_file("/v1/studies/upload", SAMPLE, authenticated=False)
+            check("POST /v1/studies/upload without a token -> 401", code == 401, f"got {code}")
     elif body and body.get("auth_required"):
         check("no token supplied, but the server requires one", False,
               "pass --token or export AURA_AUTH_TOKEN")

@@ -74,7 +74,7 @@ def _make_diagnostic_report(best_model_path: Path, original_exc: Exception) -> s
     try:
         from aura.ml.vision_cxr.model import DenseNet121CXR
         from aura.schemas.clinical import FINDINGS
-        model = DenseNet121CXR(num_classes=len(FINDINGS))
+        model = DenseNet121CXR(num_classes=len(FINDINGS), pretrained=False)
         model_ok = "PASS"
     except Exception:
         model_ok = "FAIL"

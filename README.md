@@ -10,14 +10,14 @@
 [![Cohort Size](https://img.shields.io/badge/Confirmatory_Cohort-N%20%3D%2056%2C534_Patients-blueviolet.svg)](docs/BENCHMARKS.md)
 [![Equivalence Test](https://img.shields.io/badge/TOST_Equivalence-p_%3C_10%5E--6_(%C2%B10.010_nats)-blue.svg)](bench/revision_r4/manifest.json)
 [![Reproducibility](https://img.shields.io/badge/Reproducibility-Level_A_Verified_(%3C15s)-brightgreen.svg)](reproduce_paper.py)
-[![Python Version](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](pyproject.toml)
+[![Python Version](https://img.shields.io/badge/Python-Native_lock_3.12-blue.svg)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 
 <br/>
 
 Most medical AI gives you a forced prediction. AURA's product is **calibrated doubt** — quantifying what evidence is missing, ranking which diagnostic test to run next, and possessing the mathematical license to say *"I don't know"* via conformal prediction sets instead of failing silently.
 
-**Fully Offline · Zero Cloud Dependencies · No API Keys · Zero PHI Leakage**
+**Local native research prototype · Authenticated access · Explicit model availability**
 
 <br/>
 
@@ -38,7 +38,7 @@ Most medical AI gives you a forced prediction. AURA's product is **calibrated do
 - [Quick Start in 60 Seconds](#quick-start-in-60-seconds)
 - [3-Level Reproducibility Guide](#3-level-reproducibility-guide)
   - [Level A: 1-Command Verification (<15s)](#level-a-1-command-verification-15s)
-  - [Level B: Complete Automated Test Suite (~1-2m)](#level-b-complete-automated-test-suite-1-2m)
+  - [Level B: Complete Automated Test Suite (duration depends on environment)](#level-b-complete-automated-test-suite-1-2m)
   - [Level C: Statistical Significance & Calibration Audit](#level-c-statistical-significance--calibration-audit)
 - [Repository Organization](#repository-organization)
 - [Citation](#citation)
@@ -153,54 +153,21 @@ Over 447 patient-disjoint clinical studies: **86.4% commit** with a median budge
 
 ## Quick Start
 
-AURA runs 100% offline. Calibration tables and fusion backends are shipped in `aura/artifacts/`.
+Use Python 3.12 and Git LFS. AURA runs natively and serves its existing frontend through FastAPI.
 
-```bash
-# 1. Enable Git LFS once and clone the repository (downloads 65.60 MiB of LFS artifacts)
-git lfs install
-git clone https://github.com/SharathSachin29/aura.git
-cd aura
-git lfs pull
+**Windows:** run `setup_windows.bat`, then `start_aura.bat` from the repository root.
 
-# 2. Set up environment (full vision + test stack; mirrors CI)
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" "torchvision>=0.17,<1"
-pip install -r requirements-docker.txt
+**Ubuntu / WSL:** run `bash setup_ubuntu.sh`, then `bash start_aura.sh`.
 
-# 3. Verify weights & preflight checks, then launch the clinical copilot gateway
-python deploy/fetch_models.py --verify-only   # expects 4 brain/checkpoints missing unless fetched separately
-python -m deploy.preflight --skip-brain
-python -m aura.aura_cli serve
-```
+Open **http://127.0.0.1:8000/app**. Sign in using your name and the generated local token in `.aura-state/auth-token`, or the token you configured through `AURA_AUTH_TOKEN`.
 
-> **Minimal fallback mode:** `pip install -r requirements.txt` installs the lightweight dependency set without PyTorch/OpenCV/PACS. If `aura/artifacts/best_model.pt` is missing or only an unpulled Git LFS pointer (~130 bytes), `serve` and `deploy.preflight` fail closed by default; run `git lfs pull` to materialize the DenseNet-121 weights, or pass `AURA_ALLOW_FALLBACK_VISION=1` only for dev/demo fallback testing.
+See [native installation, CPU/GPU options, model integrity and testing](docs/NATIVE_SETUP.md). The verified environment is Linux CPU with Python 3.12; Windows and CUDA verification remain pending. The launcher never automatically trains a model or downloads restricted model exports.
 
-### Web UI & API Endpoints
-Once `uvicorn` starts on `http://127.0.0.1:8000` (or `http://localhost:8000`):
-- **Landing & Clinical Console:** `/` and `/app` (`aura/apps/web/`)
-- **Case History & Report Archive:** `/history`
-- **Quantum Evidence Dashboard:** `/quantum`
-- **API Docs & Liveness:** `/docs` and `/v1/health`
+### Model availability
 
-### Environment Configuration & Artifacts
-- **Environment variables:** Copy [`.env.example`](.env.example) to `.env` for overrides (`AURA_AUTH_TOKEN`, `AURA_FUSION_BACKEND=classical|quantum`, `AURA_ALLOW_FALLBACK_VISION`, `AURA_SKIP_BRAIN`, `AURA_MODELS_URL`, `AURA_DB_PATH`, `AURA_SITE_ID`). By default (`AURA_AUTH_TOKEN` unset), the gateway answers loopback requests only.
-- **Git LFS weights (65.60 MiB / 68.79 MB across 4 files):**
-  - `aura/artifacts/best_model.pt` (27.12 MiB DenseNet-121 chest CXR checkpoint; SHA-256 verified by `deploy/preflight.py` and `deploy/fetch_models.py`)
-  - `aura/artifacts/brain/embeddings/latest.npz` (11.47 MiB BraTS embedding cache)
-  - `aura/artifacts/brain/sequence_check.joblib` (4.91 MiB MRI sequence classifier)
-  - `aura/artifacts/brain/embeddings_official/brats2020_369.npz` (22.10 MiB 369-subject BraTS 2020 embedding index)
-- **External Brain MRI segmentation checkpoints (Brain MRI full-model inference incomplete by default):** `aura/artifacts/brain/checkpoints/best_brain_model.pt` and split components (`brain_encoder.pt`, `brain_decoder.pt`, `brain_embedding_head.pt`; ~300 MB total) are excluded from Git/LFS and are **not** present on disk in a fresh clone (nor in the current repo checkout without an external `model_export/` bundle). Until those weights are supplied via `python deploy/fetch_models.py --from-local ...` or `--url <MODELS_URL>`, **Brain MRI full-model inference remains incomplete**: embedding lookup and sequence checks work (`brain/embeddings/latest.npz`, `brain/sequence_check.joblib`, `brain/presence_calibration.json`, `brain/qkl_classifier.npz`), while full BraTS segmentation/encoder-decoder inference falls back / degrades (use `python -m deploy.preflight --skip-brain` or `AURA_SKIP_BRAIN=1` for chest-only deployments).
+The chest checkpoint must be materialized through authorized Git LFS access. Full brain neural inference is **unavailable** until the validated external checkpoint is installed and passes hash, safe-loading and architecture checks. The API and console display that availability explicitly. Embedding indexes alone do not provide working segmentation.
 
-### Docker Deployment
-```bash
-# Chest-only image (skips external BraTS segmentation checkpoint)
-docker build --build-arg AURA_SKIP_BRAIN=1 -t aura:latest .
-docker compose up -d
-```
-See [`docs/DOCKER_DEPLOYMENT.md`](docs/DOCKER_DEPLOYMENT.md) and [`docs/HOSPITAL_IT_INSTALL.md`](docs/HOSPITAL_IT_INSTALL.md) for production TLS, Postgres (`--profile postgres`), and token configuration.
-
----
+The original research results below and in the manuscript are retained as historical research claims, not new validation performed during native recovery. Refer to the engineering audit for the current executed evidence and remaining limitations.
 
 ## 3-Level Reproducibility Guide
 
@@ -222,11 +189,11 @@ python reproduce_paper.py
 All 5 steps passed in 13s.
 ```
 
-### Level B: Complete Automated Test Suite (~1-2m)
+### Level B: Complete Automated Test Suite (duration depends on environment)
 Run the automated pytest suite covering DeLong ROC tests, Mondrian conformal coverage, calibration guarantees, RBAC, and clinical contract schemas (`-m "not slow"` skips batch corpus tests that require local MIMIC/BraTS datasets):
 
 ```bash
-# Run from the repository root (requires torch, requirements-docker.txt, and best_model.pt)
+# Run from the repository root (requires the native environment and best_model.pt)
 python -m pytest -q -m "not slow"
 ```
 

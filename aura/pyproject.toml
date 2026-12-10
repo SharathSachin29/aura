@@ -73,6 +73,7 @@ markers = [
 # without it pytest FAILS async tests rather than skipping them — 13 of them, on every
 # CI run, while providing no coverage at all.
 asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
 # Any warning pytest cannot attribute to a registered marker is a wiring bug, not
 # noise: an unknown mark means the test is not running the way its author intended.
 filterwarnings = [
