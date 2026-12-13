@@ -135,7 +135,8 @@ def gpu_standardize(X: np.ndarray, device: Optional[str] = None) -> np.ndarray:
     except ImportError:
         mu, sd = X.mean(0, keepdims=True), X.std(0, keepdims=True) + 1e-6
         return (X - mu) / sd
-    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    import os
+    dev = torch.device(device or os.environ.get("AURA_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
     t = torch.tensor(np.asarray(X, dtype=np.float32), device=dev)
     out = (t - t.mean(0, keepdim=True)) / (t.std(0, keepdim=True) + 1e-6)
     return out.cpu().numpy()

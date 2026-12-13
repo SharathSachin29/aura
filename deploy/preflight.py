@@ -170,7 +170,7 @@ def check_artifacts(skip_brain: bool) -> None:
                 f"artifact {rel}",
                 f"missing: {p}  ({why})",
                 "gitignored weight — run `python deploy/fetch_models.py`, "
-                "or build with --build-arg AURA_SKIP_BRAIN=1 for a chest-only operation",
+                "or set AURA_SKIP_BRAIN=1 / pass --skip-brain for chest-only operation",
             )
 
     # Licence posture: research-licensed weights serve research and pilots, not a sale.

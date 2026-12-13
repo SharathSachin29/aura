@@ -37,10 +37,11 @@ def setup(index: str):
             raise RuntimeError(".venv exists without a Python executable; preserve it and choose a clean environment")
         venv.EnvBuilder(with_pip=True).create(target)
     subprocess.run([str(python), "-c", "import sys; assert sys.version_info[:2] == (3,12)"], check=True)
-    subprocess.run([str(python), "-m", "pip", "install", "--index-url",
+    pip_net_args = ["--timeout", "120", "--retries", "10"]
+    subprocess.run([str(python), "-m", "pip", "install", *pip_net_args, "--index-url",
                     f"https://download.pytorch.org/whl/{index}",
                     "torch==2.15.0", "torchvision==0.29.2"], check=True)
-    subprocess.run([str(python), "-m", "pip", "install", "-r", "requirements-native.lock"],
+    subprocess.run([str(python), "-m", "pip", "install", *pip_net_args, "-r", "requirements-native.lock"],
                    cwd=ROOT, check=True)
     subprocess.run([str(python), "-m", "pip", "check"], check=True)
     print("Environment ready. Model weights are not downloaded by setup; verify authorized artifacts before starting.")

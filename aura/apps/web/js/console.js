@@ -28,6 +28,9 @@ window.CONSOLE = (() => {
 
   const S = { cases: [], current: null, bundles: new Map(), booted: false, offline: false, health: null };
   const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]
+  ));
 
   // Clinical-first intake: a baseline (queued) case awaiting imaging. Lives in
   // sessionStorage so a reload keeps the intake without re-prompting.
@@ -537,10 +540,10 @@ window.CONSOLE = (() => {
       li.className = "wl-item" + (c.abstained ? " abst" : "") + (c.case_id === S.current ? " sel" : "");
       li.style.setProperty("--pri", clamp(c.priority_score, 0.12, 1).toFixed(2));
       li.style.animation = `capIn .5s var(--ease) ${i * 45}ms backwards`;
-      li.innerHTML = `
-        <div class="wl-id"><span>${c.case_id}</span><span class="wl-state ${c.state}">${c.state}</span></div>
-        <div class="wl-dx">${c.top_diagnosis_label || c.top_diagnosis || "—"}</div>
-        <div class="wl-sub">p ${(c.top_probability || 0).toFixed(2)} · pri ${(c.priority_score || 0).toFixed(2)} · ${c.backend || ""}</div>`;
+        li.innerHTML = `
+        <div class="wl-id"><span>${esc(c.case_id)}</span><span class="wl-state ${esc(c.state)}">${esc(c.state)}</span></div>
+        <div class="wl-dx">${esc(c.top_diagnosis_label || c.top_diagnosis || "—")}</div>
+        <div class="wl-sub">p ${(Number(c.top_probability) || 0).toFixed(2)} · pri ${(Number(c.priority_score) || 0).toFixed(2)} · ${esc(c.backend || "")}</div>`;
       li.addEventListener("click", () => selectCase(c.case_id));
       ol.appendChild(li);
     });
@@ -579,7 +582,12 @@ window.CONSOLE = (() => {
     if (labs.bnp != null) labbits.push(`bnp ${labs.bnp}`);
     if (labs.troponin != null) labbits.push(`trop ${labs.troponin}`);
     if (labbits.length) lines.push(labbits.join(" · "));
-    $("pending-case-detail").innerHTML = lines.join("<br>");
+    const detailEl = $("pending-case-detail");
+    detailEl.replaceChildren();
+    lines.forEach((line, idx) => {
+      if (idx > 0) detailEl.appendChild(document.createElement("br"));
+      detailEl.appendChild(document.createTextNode(String(line)));
+    });
   }
 
   function openIntake() {
@@ -967,7 +975,7 @@ window.CONSOLE = (() => {
         const d = document.createElement("div");
         d.className = "region region-static";
         d.style.cssText = `top:${r0 * 100}%;left:${c0 * 100}%;height:${(r1 - r0) * 100}%;width:${(c1 - c0) * 100}%;animation-delay:${0.25 + i * 0.18}s`;
-        d.innerHTML = `<span class="r-lbl">${(EV_LABEL[f.finding] || f.finding)} · ${f.probability.toFixed(2)}</span>`;
+        d.innerHTML = `<span class="r-lbl">${esc(EV_LABEL[f.finding] || f.finding)} · ${f.probability.toFixed(2)}</span>`;
         wrap.appendChild(d);
       });
     }
@@ -975,8 +983,8 @@ window.CONSOLE = (() => {
     const p = b.priors || {};
     const modalityLabel = (b.study_id && b.study_id.startsWith("STU-MR")) ? "MRI" : "CXR";
     $("xray-meta").innerHTML = `
-      <span>${b.study_id} · ${modalityLabel} ${(b.image_shape || []).join("×") || "—"}</span>
-      <span>${p.age_band || "?"} · ${p.sex || "?"}${p.smoker ? " · smoker" : ""}${p.fever ? " · fever" : ""}${p.prior_cancer ? " · prior ca" : ""}</span>`;
+      <span>${esc(b.study_id)} · ${modalityLabel} ${(b.image_shape || []).join("×") || "—"}</span>
+      <span>${esc(p.age_band || "?")} · ${esc(p.sex || "?")}${p.smoker ? " · smoker" : ""}${p.fever ? " · fever" : ""}${p.prior_cancer ? " · prior ca" : ""}</span>`;
   }
 
   async function loadSimilar(id) {
@@ -986,7 +994,7 @@ window.CONSOLE = (() => {
       const d = await api(`/v1/cases/${id}/similar`);
       if (!d.similar || !d.similar.length) return;
       row.innerHTML = `<span>memory recalls:</span>` + d.similar
-        .map((s) => `<button class="sim-link" data-id="${s.case_id}">${s.case_id} · ${DX_LABEL[s.label] || s.label || ""} · ${(s.similarity ?? s.score ?? 0).toFixed ? (s.similarity ?? s.score ?? 0).toFixed(2) : ""}</button>`).join("");
+        .map((s) => `<button class="sim-link" data-id="${esc(s.case_id)}">${esc(s.case_id)} · ${esc(DX_LABEL[s.label] || s.label || "")} · ${(s.similarity ?? s.score ?? 0).toFixed ? (s.similarity ?? s.score ?? 0).toFixed(2) : ""}</button>`).join("");
       row.querySelectorAll(".sim-link").forEach((btn) =>
         btn.addEventListener("click", () => selectCase(btn.dataset.id)));
     } catch { /* memory quiet */ }
@@ -1910,8 +1918,16 @@ window.CONSOLE = (() => {
       
       const why = d.reason || d.message || err.message || "upload failed";
       
+      const appendStatusLine = (cls, text) => {
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = String(text ?? "");
+        txt.appendChild(span);
+        txt.appendChild(document.createTextNode("\n"));
+      };
       if (code === "clinical_safety_violation") {
-        txt.innerHTML += `<span class="bad">✕ SAFETY BREACH DETECTED</span>\n<span class="bad">  ${why}</span>\n`;
+        appendStatusLine("bad", "✕ SAFETY BREACH DETECTED");
+        appendStatusLine("bad", `  ${why}`);
         const reportOverlay = $("report-safety-overlay");
         if (reportOverlay) {
           reportOverlay.style.display = "flex";
@@ -1928,18 +1944,19 @@ window.CONSOLE = (() => {
         }
       } else if (is422 && (REFUSAL[code] || code === "study_validation_failed")) {
         const title = REFUSAL[code] || "REJECTED — validation failed";
-        txt.innerHTML += `<span class="bad">✕ ${title}</span>\n<span class="bad">  ${why}</span>\n`;
+        appendStatusLine("bad", `✕ ${title}`);
+        appendStatusLine("bad", `  ${why}`);
         const lines = gateCheckLines(d.checks);
-        if (lines) txt.innerHTML += `<span class="dim-meas">gate measurements:\n${lines}</span>\n`;
+        if (lines) appendStatusLine("dim-meas", `gate measurements:\n${lines}`);
         if (Array.isArray(d.candidates) && d.candidates.length) {
           const rows = d.candidates.slice(0, 4).map((c) =>
             `  ${String(c.label || c.modality).padEnd(22)} ${Number(c.confidence).toFixed(2)}` +
             (c.reason ? ` (${c.reason})` : "")
           ).join("\n");
-          txt.innerHTML += `<span class="dim-meas">modality candidates:\n${rows}</span>\n`;
+          appendStatusLine("dim-meas", `modality candidates:\n${rows}`);
         }
       } else {
-        txt.innerHTML += `<span class="bad">✕ ${why}</span>\n`;
+        appendStatusLine("bad", `✕ ${why}`);
       }
       
       await wait(1800);
@@ -2296,9 +2313,9 @@ window.CONSOLE = (() => {
         if (scan.case_id === b.case_id) return;
         const volText = scan.wt_volume_mm3 ? `${(scan.wt_volume_mm3 / 1000).toFixed(1)} cc` : "N/A";
         listHtml += `
-          <button class="tg slim long-scan-btn" data-prev-id="${scan.case_id}" style="width:100%; text-align:left; justify-content:flex-start; margin-bottom:4px; font-size:11px;">
-            📅 ${scan.date}<br>
-            <span style="color:var(--faint); font-size:10px;">${scan.case_id} · WT: ${volText}</span>
+          <button class="tg slim long-scan-btn" data-prev-id="${esc(scan.case_id)}" style="width:100%; text-align:left; justify-content:flex-start; margin-bottom:4px; font-size:11px;">
+            📅 ${esc(scan.date)}<br>
+            <span style="color:var(--faint); font-size:10px;">${esc(scan.case_id)} · WT: ${esc(volText)}</span>
           </button>
         `;
       });
@@ -2344,8 +2361,10 @@ window.CONSOLE = (() => {
             method: "POST"
           });
           
-          $("long-comparison-report").innerHTML = parseMarkdown(comp.report_md || "");
-          $("long-comparison-report").style.display = "block";
+          const repEl = $("long-comparison-report");
+          repEl.style.whiteSpace = "pre-wrap";
+          repEl.textContent = String(comp.report_md || "");
+          repEl.style.display = "block";
           
           let metricsHtml = "";
           let changedHtml = `<h6 style="color:var(--amber); margin-bottom:6px; font-size:10.5px;">CHANGED REGIONS:</h6>`;
@@ -2506,10 +2525,10 @@ window.CONSOLE = (() => {
                 o.confidence_basis === "rule_weight" ? "Rule strength" : "Model confidence"
               }: ${Math.round(o.confidence * 100)}%</span>
             </div>
-            <div style="color:var(--ink);">${o.opinion}</div>
+            <div style="color:var(--ink);">${esc(o.opinion)}</div>
             ${o.supporting_evidence.length ? `
               <div style="margin-top:6px; font-family:var(--mono); font-size:10px; color:var(--faint);">
-                Supporting Evidence: ${o.supporting_evidence.join(", ")}
+                Supporting Evidence: ${esc(o.supporting_evidence.join(", "))}
               </div>
             ` : ""}
           </div>
@@ -2522,7 +2541,7 @@ window.CONSOLE = (() => {
           Consensus Recommendation
         </div>
         <div style="color:var(--ink); font-family:var(--sans); font-size:12px; line-height:1.4;">
-          ${data.consensus.opinion}
+          ${esc(data.consensus.opinion)}
         </div>
         <div style="margin-top:6px; font-size:10.5px; color:var(--faint);">
           ${data.consensus.confidence_basis === "model" ? "Consensus Confidence" : "Consensus Rule Strength"}:
@@ -2550,7 +2569,7 @@ window.CONSOLE = (() => {
     stepsWrap.innerHTML = "";
     summary.innerHTML = `<span style="color:var(--faint); font-size:12px;">
       <i class="dot" style="display:inline-block; width:6px; height:6px; background:#ffd166; border-radius:50%; margin-right:6px;"></i>
-      running sequential agent on <b style="color:var(--amber);">${file.name}</b> …</span>`;
+      running sequential agent on <b style="color:var(--amber);">${esc(file.name)}</b> …</span>`;
     panel.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" });
 
     try {
@@ -2568,7 +2587,7 @@ window.CONSOLE = (() => {
       const rejected = err && err.status === 422;
       summary.innerHTML = `<div style="background:var(--red-dim); border:1px solid rgba(255,93,93,0.35); border-radius:8px; padding:12px; color:var(--red); font-size:12px;">
         <b>${rejected ? "✕ REJECTED — not a chest X-ray" : "✕ agent run failed"}</b><br>
-        <span style="color:var(--dim);">${why}</span></div>`;
+        <span style="color:var(--dim);">${esc(why)}</span></div>`;
       toast(rejected ? "agent: not a chest X-ray" : "agent run failed");
     } finally {
       $("input-file-agent").value = "";
@@ -2590,16 +2609,16 @@ window.CONSOLE = (() => {
 
     const cell = (label, val, color) => `
       <div style="flex:1 1 120px; min-width:120px; background:rgba(15, 23, 42, 0.02); border:1px solid rgba(15, 23, 42, 0.06); border-radius:8px; padding:10px 12px;">
-        <div style="color:var(--faint); font-size:10px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">${label}</div>
-        <div style="color:${color || "var(--ink)"}; font-weight:bold; font-size:15px;">${val}</div>
+        <div style="color:var(--faint); font-size:10px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px;">${esc(label)}</div>
+        <div style="color:${color || "var(--ink)"}; font-weight:bold; font-size:15px;">${esc(val)}</div>
       </div>`;
 
     summary.innerHTML = `
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; font-size:12px;">
         ${badge}
-        <span style="color:var(--dim);">on <b style="color:var(--ink);">${fileName || "study"}</b></span>
-        <span style="color:var(--faint);">status: <b style="color:var(--dim);">${t.status || "—"}</b></span>
-        <span style="color:var(--faint); margin-left:auto;">fusion backend: <b style="color:var(--violet);">${t.backend || "—"}</b></span>
+        <span style="color:var(--dim);">on <b style="color:var(--ink);">${esc(fileName || "study")}</b></span>
+        <span style="color:var(--faint);">status: <b style="color:var(--dim);">${esc(t.status || "—")}</b></span>
+        <span style="color:var(--faint); margin-left:auto;">fusion backend: <b style="color:var(--violet);">${esc(t.backend || "—")}</b></span>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
         ${cell("Final diagnosis", committed ? dxLabel(t.final_diagnosis) : "— (escalated)", committed ? "#4be1c3" : "#ffd166")}
@@ -2779,11 +2798,11 @@ window.CONSOLE = (() => {
         const date = new Date(log.created_at).toISOString().replace("T", " ").slice(0, 19);
         rowsHtml += `
           <tr style="border-bottom:1px solid rgba(15, 23, 42, 0.02);">
-            <td style="padding:6px 4px; color:var(--dim); white-space:nowrap;">${date}</td>
-            <td style="padding:6px 4px; color:var(--cyan);">${log.actor}</td>
-            <td style="padding:6px 4px; color:var(--ink); font-weight:bold;">${log.action}</td>
-            <td style="padding:6px 4px; color:var(--dim);">${log.entity_type} (${log.entity_id || "—"})</td>
-            <td style="padding:6px 4px; color:var(--faint); font-size:10.5px; word-break:break-all;">${JSON.stringify(log.detail || {})}</td>
+            <td style="padding:6px 4px; color:var(--dim); white-space:nowrap;">${esc(date)}</td>
+            <td style="padding:6px 4px; color:var(--cyan);">${esc(log.actor)}</td>
+            <td style="padding:6px 4px; color:var(--ink); font-weight:bold;">${esc(log.action)}</td>
+            <td style="padding:6px 4px; color:var(--dim);">${esc(log.entity_type)} (${esc(log.entity_id || "—")})</td>
+            <td style="padding:6px 4px; color:var(--faint); font-size:10.5px; word-break:break-all;">${esc(JSON.stringify(log.detail || {}))}</td>
           </tr>
         `;
       });
@@ -2819,8 +2838,8 @@ window.CONSOLE = (() => {
         const item = document.createElement("div");
         item.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: var(--bg2); border: 1px solid var(--hair); padding: 6px 10px; border-radius: 6px; font-size: 11.5px;";
         item.innerHTML = `
-          <span class="mono" style="font-weight: bold; color: var(--cyan);">${n.id}</span>
-          <span style="color: var(--ink); font-weight: 550;">${n.label} (${(n.confidence * 100).toFixed(0)}%)</span>
+          <span class="mono" style="font-weight: bold; color: var(--cyan);">${esc(n.id)}</span>
+          <span style="color: var(--ink); font-weight: 550;">${esc(n.label)} (${(n.confidence * 100).toFixed(0)}%)</span>
         `;
         imagingWrap.appendChild(item);
       });
@@ -2835,8 +2854,8 @@ window.CONSOLE = (() => {
         const item = document.createElement("div");
         item.style.cssText = "display: flex; justify-content: space-between; align-items: center; background: var(--bg2); border: 1px solid var(--hair); padding: 6px 10px; border-radius: 6px; font-size: 11.5px;";
         item.innerHTML = `
-          <span class="mono" style="font-weight: bold; color: var(--violet);">${n.id}</span>
-          <span style="color: var(--ink); font-weight: 550;">${n.label}: ${n.value}</span>
+          <span class="mono" style="font-weight: bold; color: var(--violet);">${esc(n.id)}</span>
+          <span style="color: var(--ink); font-weight: 550;">${esc(n.label)}: ${esc(n.value)}</span>
         `;
         labsWrap.appendChild(item);
       });
@@ -2852,10 +2871,10 @@ window.CONSOLE = (() => {
         const relColor = e.relation === "supports" ? "var(--cyan)" : e.relation === "refutes" ? "var(--red)" : "var(--amber)";
         item.innerHTML = `
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span class="mono" style="font-weight: bold; color: var(--faint);">${e.source_id} &rarr; ${e.target_id}</span>
-            <span class="mono" style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: ${relColor}; border: 1px solid ${relColor}40; background: ${relColor}0d; padding: 1px 4px; border-radius: 3px;">${e.relation}</span>
+            <span class="mono" style="font-weight: bold; color: var(--faint);">${esc(e.source_id)} &rarr; ${esc(e.target_id)}</span>
+            <span class="mono" style="font-size: 9px; font-weight: bold; text-transform: uppercase; color: ${relColor}; border: 1px solid ${relColor}40; background: ${relColor}0d; padding: 1px 4px; border-radius: 3px;">${esc(e.relation)}</span>
           </div>
-          ${e.rationale ? `<div style="color: var(--dim); font-style: italic; font-size: 10.5px; line-height: 1.3;">${e.rationale}</div>` : ""}
+          ${e.rationale ? `<div style="color: var(--dim); font-style: italic; font-size: 10.5px; line-height: 1.3;">${esc(e.rationale)}</div>` : ""}
         `;
         linksWrap.appendChild(item);
       });
@@ -2965,12 +2984,22 @@ window.CONSOLE = (() => {
       div.style.background = "rgba(15, 23, 42, 0.03)";
       div.style.alignSelf = "flex-end";
       div.style.border = "1px solid var(--hair2)";
-      div.innerHTML = `<strong>Clinician:</strong> <span class="msg-content">${text}</span>`;
+      const strong = document.createElement("strong");
+      strong.textContent = "Clinician:";
+      const span = document.createElement("span");
+      span.className = "msg-content";
+      span.textContent = String(text ?? "");
+      div.append(strong, document.createTextNode(" "), span);
     } else {
       div.style.background = "rgba(75, 225, 195, 0.05)";
       div.style.border = "1px solid rgba(75, 225, 195, 0.2)";
       div.style.alignSelf = "flex-start";
-      div.innerHTML = `<strong>AURA Llama:</strong> <span class="msg-content">${text}</span>`;
+      const strong = document.createElement("strong");
+      strong.textContent = "AURA Llama:";
+      const span = document.createElement("span");
+      span.className = "msg-content";
+      span.textContent = String(text ?? "");
+      div.append(strong, document.createTextNode(" "), span);
     }
 
     log.appendChild(div);

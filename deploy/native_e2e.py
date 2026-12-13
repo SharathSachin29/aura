@@ -21,16 +21,19 @@ def main():
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     token = os.environ.get("AURA_AUTH_TOKEN") or secrets.token_hex(32)
-    with tempfile.TemporaryDirectory(prefix="aura-native-e2e-") as td:
+    with tempfile.TemporaryDirectory(prefix="aura-native-e2e-", ignore_cleanup_errors=True) as td:
         env = dict(os.environ, AURA_AUTH_TOKEN=token, AURA_DB_PATH=str(Path(td) / "cases.db"),
                    AURA_SITE_ID="native-e2e", AURA_SKIP_BRAIN="1",
                    AURA_ALLOW_OPEN_ACCESS="0", AURA_ENABLE_DICOM_LISTENER="0",
                    MPLCONFIGDIR=str(Path(td) / "matplotlib"), OMP_NUM_THREADS="4")
         log_path = Path(td) / "server.log"
         with log_path.open("w") as log:
+            popen_kwargs = {}
+            if os.name == "nt":
+                popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
             proc = subprocess.Popen([sys.executable, "-m", "deploy.native", "start",
                                      "--port", str(port)], cwd=ROOT, env=env,
-                                    stdout=log, stderr=subprocess.STDOUT)
+                                    stdout=log, stderr=subprocess.STDOUT, **popen_kwargs)
             try:
                 base = f"http://127.0.0.1:{port}"
                 if not wait_for_health(base, 180):
@@ -50,7 +53,14 @@ def main():
                 print(log_path.read_text(errors="replace")[-4000:], file=sys.stderr)
                 raise
             finally:
-                proc.terminate()
+                if os.name == "nt":
+                    import signal
+                    try:
+                        proc.send_signal(signal.CTRL_BREAK_EVENT)
+                    except OSError:
+                        proc.terminate()
+                else:
+                    proc.terminate()
                 try:
                     proc.wait(timeout=15)
                 except subprocess.TimeoutExpired:

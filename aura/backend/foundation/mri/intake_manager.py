@@ -56,9 +56,12 @@ class MRIIntakeManager:
         temp_dir = None
         try:
             if source_path.is_file() and zipfile.is_zipfile(source_path):
+                from aura.backend.foundation.mri.io.archive import UnsafeArchiveError, safe_extract_zip
                 temp_dir = Path(tempfile.mkdtemp(prefix="aura-intake-zip-"))
-                with zipfile.ZipFile(source_path, "r") as zf:
-                    zf.extractall(temp_dir)
+                try:
+                    safe_extract_zip(source_path, temp_dir)
+                except UnsafeArchiveError as exc:
+                    raise StudyValidationError(f"Unsafe MRI ZIP archive: {exc}") from exc
                 search_dir = temp_dir
             else:
                 search_dir = source_path

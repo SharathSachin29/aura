@@ -42,3 +42,44 @@ test('layer labels and counts cannot construct markup', () => {
   assert.equal(children[2].textContent, payload);
   assert.equal(children[3].textContent, payload + ' voxels');
 });
+
+test('fx.toast writes literal text and rejects HTML sinks', () => {
+  const nodes = new Map();
+  const makeEl = (tag) => {
+    const el = new Element(tag);
+    el.classList = { add() {}, remove() {}, toggle() {}, contains() { return false; } };
+    return el;
+  };
+  const toastNode = makeEl('div');
+  nodes.set('toast', toastNode);
+  const fxSource = fs.readFileSync(path.join(__dirname, '../../aura/apps/web/js/fx.js'), 'utf8');
+  const match = fxSource.match(/function toast\(msg\)\s*\{[\s\S]*?\n  \}/);
+  assert.ok(match, 'toast function present in fx.js');
+  const fnBody = `
+    let toastT = null;
+    ${match[0]}
+    return toast;
+  `;
+  const context = {
+    document: { getElementById: id => nodes.get(id) || null },
+    requestAnimationFrame: () => {},
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+  };
+  const toast = vm.runInNewContext(`(function(){ ${fnBody} })()`, context);
+  const payload = '<img src=x onerror=alert(1)>';
+  toast(payload);
+  assert.equal(toastNode.hidden, false);
+  assert.equal(toastNode.textContent, payload);
+});
+
+test('console.js defines esc() and uses textContent/esc on dynamic UI sinks', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../aura/apps/web/js/console.js'), 'utf8');
+  assert.match(src, /const esc = \(v\) =>/);
+  assert.doesNotMatch(src, /parseMarkdown\(/);
+  assert.match(src, /span\.textContent = String\(text \?\? ""\)/);
+  assert.doesNotMatch(src, /txt\.innerHTML \+=.*\$\{why\}/);
+  assert.doesNotMatch(src, /\$\{file\.name\}/);
+  assert.doesNotMatch(src, /\$\{log\.actor\}/);
+  assert.doesNotMatch(src, /\$\{text\}/);
+});

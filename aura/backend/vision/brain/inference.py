@@ -26,6 +26,7 @@ over 155 slices of which a third are air.
 """
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -85,7 +86,7 @@ class BrainVisionEngine:
                 detail={"path": str(path),
                         "hint": "run `python -m backend.vision.brain.cli train`"})
 
-        resolved = torch.device(device or config.device
+        resolved = torch.device(device or config.device or os.environ.get("AURA_DEVICE")
                                 or ("cuda" if torch.cuda.is_available() else "cpu"))
         model_config = _model_config_from_checkpoint(path, config.model,
                                                      str(resolved))

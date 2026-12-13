@@ -1,12 +1,12 @@
 # Native AURA setup
 
-AURA is a research prototype. The gateway serves the existing HTML/JavaScript interface; no separate frontend server is needed. The verified lock targets Python 3.12. The Linux CPU stack uses PyTorch 2.15.0 and torchvision 0.29.2. Windows and CUDA paths require verification on the target laptop.
+AURA is a research prototype. The gateway serves the existing HTML/JavaScript interface; no separate frontend server is needed. The verified lock targets Python 3.12 with PyTorch `2.15.0` and torchvision `0.29.2`. Windows CPU setup and localhost operation (`Python 3.12.10`, `.venv`, `setup_windows.bat`, `start_aura.bat`) are verified; Ubuntu/WSL script syntax (`bash -n`) passed, while a WSL `.venv` install and RTX `cu132` runtime validation remain unverified.
 
 ## Windows
 
-Install Python 3.12 with the Python Launcher and Git with Git LFS. Clone the repository, enter its root and run `git lfs install` followed by `git lfs pull` for artifacts you are authorized to access. Run `setup_windows.bat`, then double-click `start_aura.bat`. These scripts use an isolated `.venv`; they do not alter another project's ML environment.
+Install Python 3.12 with the Python Launcher and Git with Git LFS. Clone the repository, enter its root and run `git lfs install` followed by `git lfs pull` for artifacts you are authorized to access. Run `setup_windows.bat` (from paths with spaces/parentheses is supported; `deploy/native.py` passes `--timeout 120 --retries 10` for slower connections), then double-click `start_aura.bat` (set `AURA_NO_PAUSE=1` in automated scripts to suppress interactive `pause` on error). These scripts use an isolated `.venv`; they do not alter another project's ML environment.
 
-Default setup selects CPU wheels. For the optional NVIDIA build use `setup_windows.bat --torch-index cu132`. That path has not been run on the RTX 3050 here. A working NVIDIA driver and `torch.cuda.is_available()` are prerequisites; do not replace drivers automatically. The CPU path remains available if GPU setup cannot be verified.
+Default setup selects CPU wheels (`torch 2.15.0+cpu`). For the optional NVIDIA build use `setup_windows.bat --torch-index cu132`. Although `NVIDIA GeForce RTX 3050 6GB Laptop GPU` (`Driver 610.91`, `CUDA UMD 13.3`) was detected, `cu132` runtime execution has not been executed here. Setting `AURA_DEVICE=cpu` forces CPU execution across chest, brain-serving, and MIMIC pipelines. Do not replace drivers automatically.
 
 ## Ubuntu / WSL
 

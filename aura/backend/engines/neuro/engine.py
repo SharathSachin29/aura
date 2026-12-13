@@ -179,18 +179,18 @@ class NeuroMindEngine(AnalysisEngine):
 
         if claimed_by is None and is_zip:
             try:
-                with zipfile.ZipFile(asset.path, 'r') as zf:
-                    for name in zf.namelist():
-                        name_lower = name.lower()
-                        if name_lower.endswith(('.dcm', '.dicom')) or 'dicom' in name_lower:
-                            claimed_by = "DICOM"
-                            break
-                        elif name_lower.endswith(('.nii', '.nii.gz')):
-                            claimed_by = "NIfTI"
-                            break
-                        elif name_lower.endswith('.nrrd'):
-                            claimed_by = "NRRD"
-                            break
+                from aura.backend.foundation.mri.io.archive import inspect_zip_entries
+                for info in inspect_zip_entries(asset.path):
+                    name_lower = info.filename.lower()
+                    if name_lower.endswith(('.dcm', '.dicom')) or 'dicom' in name_lower:
+                        claimed_by = "DICOM"
+                        break
+                    elif name_lower.endswith(('.nii', '.nii.gz')):
+                        claimed_by = "NIfTI"
+                        break
+                    elif name_lower.endswith('.nrrd'):
+                        claimed_by = "NRRD"
+                        break
             except Exception:
                 pass
 
@@ -319,15 +319,15 @@ class NeuroMindEngine(AnalysisEngine):
         if is_zip:
             temp_inspect = Path(tempfile.mkdtemp(prefix="aura-inspect-"))
             try:
-                with zipfile.ZipFile(asset.path, 'r') as zf:
-                    zf.extractall(temp_inspect)
+                from aura.backend.foundation.mri.io.archive import safe_extract_zip
+                safe_extract_zip(asset.path, temp_inspect)
                 nii_files = [f for f in temp_inspect.rglob("*.nii*") if f.is_file() and not f.name.startswith(".")]
                 if len(nii_files) > 1 or (len(nii_files) == 1 and looks_multisequence(nii_files[0], 4)):
                     is_multisequence = True
             except Exception:
                 pass
             finally:
-                shutil.rmtree(temp_inspect)
+                shutil.rmtree(temp_inspect, ignore_errors=True)
         elif is_dir:
             nii_files = [f for f in asset.path.rglob("*.nii*") if f.is_file() and not f.name.startswith(".")]
             if len(nii_files) > 1 or (len(nii_files) == 1 and looks_multisequence(nii_files[0], 4)):
@@ -376,9 +376,16 @@ class NeuroMindEngine(AnalysisEngine):
         study_path = asset.path
 
         if is_zip:
+            from aura.backend.foundation.mri.io.archive import UnsafeArchiveError, safe_extract_zip
             temp_dir_path = Path(tempfile.mkdtemp(prefix="aura-unzipped-", dir=str(Path.cwd())))
-            with zipfile.ZipFile(asset.path, 'r') as zip_ref:
-                zip_ref.extractall(temp_dir_path)
+            try:
+                safe_extract_zip(asset.path, temp_dir_path)
+            except UnsafeArchiveError as exc:
+                shutil.rmtree(temp_dir_path, ignore_errors=True)
+                raise StudyValidationError(
+                    f"Unsafe MRI ZIP archive: {exc}",
+                    detail={"filename": asset.original_filename},
+                ) from exc
             study_path = temp_dir_path
 
         try:

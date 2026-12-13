@@ -161,3 +161,73 @@ def test_native_start_rejects_unreviewed_torch_versions(monkeypatch):
     monkeypatch.setattr(native, "version", lambda package: "2.5.1")
     with pytest.raises(RuntimeError, match="reviewed torch==2.15.0"):
         native.require_serving_stack()
+
+
+def test_safe_extract_zip_rejects_traversal_and_bounds_size(tmp_path):
+    import zipfile
+    from aura.backend.foundation.mri.io.archive import UnsafeArchiveError, safe_extract_zip
+
+    evil = tmp_path / "traversal.zip"
+    with zipfile.ZipFile(evil, "w") as zf:
+        zf.writestr("../../outside.txt", "escape")
+    with pytest.raises(UnsafeArchiveError, match="traversal"):
+        safe_extract_zip(evil, tmp_path / "dest")
+
+    large = tmp_path / "bomb.zip"
+    with zipfile.ZipFile(large, "w") as zf:
+        zf.writestr("big.bin", b"A" * 4096)
+    with pytest.raises(UnsafeArchiveError, match="limit"):
+        safe_extract_zip(large, tmp_path / "dest2", max_total_bytes=1024)
+
+    ok = tmp_path / "ok.zip"
+    with zipfile.ZipFile(ok, "w") as zf:
+        zf.writestr("nested/slice.dcm", b"ok")
+    extracted = safe_extract_zip(ok, tmp_path / "dest3")
+    assert len(extracted) == 1 and extracted[0].read_bytes() == b"ok"
+
+
+def test_brain_inference_and_gzip_guard_respect_bounds(tmp_path, monkeypatch):
+    import gzip
+    from aura.gateway.security import _decompress_gzip_bounded
+    from aura.backend.vision.brain.inference import BrainVisionEngine
+    from aura.backend.vision.brain.errors import CheckpointError
+
+    gz_bytes = gzip.compress(b"B" * 2048)
+    with pytest.raises(ValueError, match="exceeds decompressed limit"):
+        _decompress_gzip_bounded(gz_bytes, max_bytes=512)
+    assert len(_decompress_gzip_bounded(gz_bytes, max_bytes=4096)) == 2048
+
+    # BrainVisionEngine.load honors AURA_DEVICE=cpu even if cuda is reported available
+    monkeypatch.setenv("AURA_DEVICE", "cpu")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    bad = tmp_path / "bad_brain.pt"
+    torch.save({"invalid": 1}, bad)
+    seen = {}
+
+    def fake_cfg(path, fallback, device):
+        seen["device"] = device
+        raise CheckpointError("stop after device check")
+
+    import aura.backend.vision.brain.inference as brain_inf
+    monkeypatch.setattr(brain_inf, "_model_config_from_checkpoint", fake_cfg)
+    with pytest.raises(CheckpointError, match="stop after device check"):
+        BrainVisionEngine.load(checkpoint=bad)
+    assert seen["device"] == "cpu"
+
+
+def test_gateway_model_card_never_uses_unsafe_torch_load(monkeypatch):
+    from fastapi.testclient import TestClient
+    import aura.gateway.app as gateway_app
+
+    calls = []
+    real_load = torch.load
+
+    def spy_load(*args, **kwargs):
+        calls.append(kwargs.get("weights_only"))
+        return real_load(*args, **kwargs)
+
+    monkeypatch.setattr(torch, "load", spy_load)
+    with TestClient(gateway_app.app) as client:
+        resp = client.get("/v1/model-card")
+    assert resp.status_code == 200
+    assert all(w is True for w in calls), f"unsafe torch.load weights_only values: {calls}"

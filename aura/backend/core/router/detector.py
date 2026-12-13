@@ -127,15 +127,11 @@ class SignatureModalityDetector:
         
         if zipfile.is_zipfile(asset.path):
             try:
-                with zipfile.ZipFile(asset.path, 'r') as zf:
-                    for name in zf.namelist():
-                        if not name.endswith('/') and not name.startswith('__MACOSX'):
-                            temp_dir = Path(tempfile.mkdtemp(prefix="aura-router-zip-"))
-                            extracted_path = temp_dir / Path(name).name
-                            with open(extracted_path, 'wb') as f_out:
-                                f_out.write(zf.read(name))
-                            path_to_detect = extracted_path
-                            break
+                from aura.backend.foundation.mri.io.archive import safe_extract_first_file
+                temp_dir = Path(tempfile.mkdtemp(prefix="aura-router-zip-"))
+                extracted_path = safe_extract_first_file(asset.path, temp_dir)
+                if extracted_path is not None:
+                    path_to_detect = extracted_path
             except Exception as zip_exc:
                 log.warning(f"Failed to inspect zip file: {zip_exc}")
 

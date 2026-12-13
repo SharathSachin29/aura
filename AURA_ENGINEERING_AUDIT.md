@@ -149,13 +149,37 @@ These are conservative engineering-review judgments, not institutional grades or
 | Research prototype readiness | 2 | 5 | Verified restricted chest-only milestone; multimodal/clinical completion blocked |
 | Mean | 3.7 | 6.3 | Readiness is not implied by the mean score |
 
-## Delivery status and remaining blockers
+## Delivery status and remaining blockers (updated 2026-12-13 on Windows target laptop)
 
-The implementation commit is local. The validation/report commit and patch delivery are recorded in the accompanying Git history. No remote fix commit, PR URL or new CI run exists. GitHub branch creation failed with HTTP 403; a terminal authentication check is recorded separately if attempted. Main has not been overwritten, no force-push was used and no merge occurred.
+On 2026-12-11 through 2026-12-13, the native recovery patch (`c5c106a`, `9d9b537`) was applied cleanly to `fix/aura-native-recovery` in the real Windows checkout (`C:\Users\SHARATH SACHIN S\Downloads\aura-main (5)\aura-main`), and additional Windows, security, archive, device-selection, and frontend defects were identified, fixed, and verified locally:
 
-Remaining work requires: GitHub contents/workflow write access; Windows/WSL backup and target-laptop access; approved MRI exports and labelled validation data; Windows/CUDA and interactive frontend verification; and governing model/data agreement review. A working native application does not establish clinical validity or authorize redistribution.
+### Additional fixes implemented on `fix/aura-native-recovery`
+1. **Serving pickle guard & clean SQLite shutdown (`aura/gateway/app.py`):** Replaced `torch.load(..., weights_only=False)` in `/v1/model-card` with `weights_only=True`; added `store.engine.dispose()` to FastAPI lifespan shutdown so SQLite file locks release cleanly on Windows.
+2. **ZIP archive traversal & zip-bomb guards (`aura/backend/foundation/mri/io/archive.py`, `neuro/engine.py`, `intake_manager.py`, `adapters/neuro.py`, `router/detector.py`):** Replaced all 4 raw `zipfile.extractall()` calls and unbounded `zf.read()` with `safe_extract_zip`, `inspect_zip_entries`, and `safe_extract_first_file` (enforcing `..` traversal rejection, symlink rejection, max file count, and streamed uncompressed size caps).
+3. **Gzip decompression bounds (`aura/gateway/security.py`):** Replaced unbounded `gzip.decompress` in `parse_nifti_header` and `validate_mri_content` with `_decompress_gzip_bounded`.
+4. **Device override (`AURA_DEVICE`) consistency (`aura/backend/vision/brain/inference.py`, `cli.py`, `aura/mimic/{performance,training}.py`):** Honored `AURA_DEVICE` before auto-CUDA fallback.
+5. **Frontend DOM injection hardening (`aura/apps/web/js/{fx,console,history,quantum}.js` + `deploy/tests/test_neuroview_security.cjs`):** Fixed `fx.toast` (`textContent`), sanitized dynamic fields via `esc()` or `textContent`/DOM creation in `console.js` (chat `appendMsg`, upload rejection/safety lines, audit log table, sequential agent panel, worklist/longitudinal cards, removed undefined `parseMarkdown` call), `history.js`, and `quantum.js` error banner.
+6. **Windows launcher & e2e reliability (`deploy/native.py`, `setup_windows.bat`, `start_aura.bat`, `deploy/preflight.py`, `deploy/native_e2e.py`):** Added `--timeout 120 --retries 10` for slower network wheel downloads, `if not defined AURA_NO_PAUSE pause` for automated/non-interactive batch invocation, removed leftover `--build-arg` preflight hint, and fixed Windows `CTRL_BREAK_EVENT` shutdown + `ignore_cleanup_errors=True` in `native_e2e.py`.
 
-Useful next research steps are patient-disjoint external evaluation, calibration provenance/coverage under domain shift, verified per-case 3D MRI metrics after recovery, failure/abstention analysis, and matched-budget classical/quantum evaluation. No quantum advantage or new accuracy result is claimed.
+### Windows laptop verification executed (Python `3.12.10`, `torch 2.15.0+cpu`, `torchvision 0.29.2+cpu`)
+- **Hardware observed:** `AMD Ryzen 5`, `15.23 GiB` RAM, `NVIDIA GeForce RTX 3050 6GB Laptop GPU` (`Driver 610.91`, `CUDA UMD 13.3` visible in both Windows and WSL `nvidia-smi`). Executed on CPU (`AURA_DEVICE=cpu`, `OMP_NUM_THREADS=4`); `cu132` GPU PyTorch runtime execution was not installed/verified.
+- **`cmd /c setup_windows.bat` (path with spaces/parentheses):** PASS (`exit 0`), created isolated `.venv`, installed `torch==2.15.0+cpu`, `torchvision==0.29.2+cpu`, and all 81 packages in `requirements-native.lock`; `pip check` PASS.
+- **`git lfs fsck` / `deploy/fetch_models.py --verify-only`:** `git lfs fsck` OK; `best_model.pt` OK (`28.4 MB`), 4 missing external BraTS checkpoints reported as expected (`exit 1`).
+- **`python -m deploy.preflight --skip-brain` / `cmd /c start_aura.bat --check`:** PASS (`exit 0`); strict `deploy.preflight` without `--skip-brain` fails closed as intended.
+- **`python -m pytest -vv -m "not slow" --durations=20 -o faulthandler_timeout=120`:** **891 passed, 50 skipped, 4 deselected** in `445.08 s` (`exit 0`).
+- **`python -m unittest discover -s deploy/tests -v` & `node --test deploy/tests/test_neuroview_security.cjs` & `node --check aura/apps/web/js/*.js`:** 6 transport fixtures PASS; 4 Node DOM security tests PASS; all 8 `.js` files PASS syntax check.
+- **`deploy.smoke_test` & `deploy.native_e2e` (authenticated):** 21/21 smoke checks PASS (`exit 0`); live localhost HTTP (`/` `/app` `console.js` `neuroview.js` -> `200`, `thorax=available`, `neuromind=unavailable`, `sample.jpg` upload `21.5 s`, auth `401`/`200`, clean shutdown) PASS (`exit 0`).
+- **Live `start_aura.bat --port 8017` interactive session check:** Pre-restart browser session verified `/app` HTTP `200`, sign-in (`POST /v1/auth/session -> 200`), header chips (`fusion classical`, `worklist 0`, `status trained`, `brain MRI: unavailable`). Live authenticated cookie-jar HTTP verified `sample.jpg` upload (`23.546 s`, `CASE-UPLOAD-1`, `heart_failure` `0.8348`, `7` findings, explanation + report persisted in `.aura-state/aura.db`), invalid `.txt` (`415`) and fake `.nii` (`422`) refusals, and clean port `8017` release on shutdown. (Post-restart headless browser click automation on `/history`, `/quantum`, mobile viewport was blocked because the IDE Hub window was detached.)
+- **`reproduce_paper.py`:** Steps 1–4 passed (input provenance, Figure 1, Figure 2, 31 drift tests); Step 5 failed on pre-existing `results/revision_r4/manifest.json` hash mismatch (left untouched).
+- **WSL Ubuntu script syntax (`bash -n setup_ubuntu.sh start_aura.sh`):** PASS (`BASH_SYNTAX_OK`); WSL `.venv` execution remains pending (system Python `3.14.4`, `uv` installed).
+- **Historical brain backups inspected safely (`weights_only=True`):** `Desktop\rit\presented\AURA-main\aura\artifacts\brain\checkpoints\` & `C:\Users\SHARATH SACHIN S\aura\aura\artifacts\brain\v1_broken_quality_head\checkpoints\` hold superseded `brain_vision_v1` epoch-21 weights (`SHA-256: ff986fe6...` vs expected `732ff9b5...`) with collapsed quality head (`separation = 0.00173`, `pearson_r = 0.09703`); preserved and not promoted.
+
+### Conservative score reflection & remaining blockers (not overstated)
+Scores from the prior audit remain conservative and un-inflated (`AI/ML 7/10`, `Methodology 4/10`, `Model reliability 6/10`, `Backend 7/10`, `Frontend 6/10`, `Security 7/10`, `DevOps/MLOps 7/10`, `Testing/reproducibility 8/10`, `Documentation 7/10`, `Research prototype readiness 5/10`; mean `6.4/10`): DevOps improves modestly from verified Windows native `.venv` + launcher + clean HTTP e2e execution, while `cu132` GPU execution, WSL `.venv` execution, `reproduce_paper.py` Step 5 manifest alignment, recovered/validated 3D BraTS MRI weights, interactive visual/accessibility audit, and external clinical validation remain incomplete/pending.
+
+Remaining work requires: pushing `fix/aura-native-recovery` and inspecting hosted native CI; optional `--torch-index cu132` verification on RTX 3050 and WSL `setup_ubuntu.sh` run; approved MRI exports (`732ff9b5...`) plus labelled validation cohorts; interactive browser visual/a11y testing; and governing model/data license review before any clinical/commercial use.
+
+GitHub delivery status, PR URL, and hosted CI results are recorded in the final PR and branch history.
 
 ## Exact file inventory
 

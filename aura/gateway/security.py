@@ -598,6 +598,23 @@ async def read_capped(file, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+def _decompress_gzip_bounded(payload: bytes, *, max_bytes: int = 128 * 1024 * 1024) -> bytes:
+    """Decompress gzip bytes while enforcing an upper uncompressed bound (gzip-bomb guard)."""
+    import gzip
+    import io
+
+    out = bytearray()
+    with gzip.GzipFile(fileobj=io.BytesIO(payload), mode="rb") as gz:
+        while True:
+            chunk = gz.read(1 << 20)
+            if not chunk:
+                break
+            out.extend(chunk)
+            if len(out) > max_bytes:
+                raise ValueError(f"Gzip payload exceeds decompressed limit ({max_bytes} bytes)")
+    return bytes(out)
+
+
 def parse_nifti_header(source: Path | str | bytes) -> tuple[int, ...] | None:
     """Parse NIfTI-1 or NIfTI-2 header to extract image shape.
     
@@ -611,7 +628,7 @@ def parse_nifti_header(source: Path | str | bytes) -> tuple[int, ...] | None:
             payload = source
             if payload.startswith(b"\x1f\x8b"):
                 try:
-                    payload = gzip.decompress(payload)
+                    payload = _decompress_gzip_bounded(payload, max_bytes=16 * 1024 * 1024)
                 except Exception:
                     return None
             header = payload[:540]
@@ -700,9 +717,9 @@ def validate_mri_content(payload: bytes, filename: str | None) -> None:
         if not payload.startswith(b"\x1f\x8b"):
             raise HTTPException(422, {"error": "study_validation_failed", "reason": "Corrupted MRI archive"})
         
-        # Test decompression
+        # Test decompression cleanly within uncompressed bound
         try:
-            decompressed = gzip.decompress(payload)
+            decompressed = _decompress_gzip_bounded(payload, max_bytes=128 * 1024 * 1024)
         except Exception:
             raise HTTPException(422, {"error": "study_validation_failed", "reason": "Corrupted MRI archive"})
             

@@ -146,6 +146,12 @@ async def lifespan(app: FastAPI):
         except Exception as dle:
             print(f"[gateway] WARNING: mock DICOM listener failed to stop: {dle!r}")
 
+    if "store" in state and state["store"]:
+        try:
+            state["store"].engine.dispose()
+        except Exception as se:
+            print(f"[gateway] WARNING: store engine disposal failed: {se!r}")
+
 
 app = FastAPI(title="AURA Clinical Intelligence Copilot", version="0.1.0",
               lifespan=lifespan)
@@ -1155,7 +1161,7 @@ def model_card():
         bm = ARTIFACTS / "best_model.pt"
         if bm.exists():
             import torch
-            ck = torch.load(bm, map_location="cpu", weights_only=False)
+            ck = torch.load(bm, map_location="cpu", weights_only=True)
             card["model_epoch"] = ck.get("epoch")
             card["model_val_metric"] = ck.get("best_metric")
     except Exception:
