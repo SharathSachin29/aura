@@ -26,6 +26,7 @@ over 155 slices of which a third are air.
 """
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -34,7 +35,7 @@ import numpy as np
 import torch
 
 from aura.backend.core.shared.logging import get_logger
-from .checkpoint import CheckpointMeta, load_network_checkpoint
+from .checkpoint import CheckpointMeta, load_network_checkpoint, _load
 from .config import BrainVisionConfig, ModelConfig
 from .dataset import decode_size, fit_to_grid, normalize_slice
 from .errors import ModelNotTrained
@@ -85,7 +86,7 @@ class BrainVisionEngine:
                 detail={"path": str(path),
                         "hint": "run `python -m backend.vision.brain.cli train`"})
 
-        resolved = torch.device(device or config.device
+        resolved = torch.device(device or config.device or os.environ.get("AURA_DEVICE")
                                 or ("cuda" if torch.cuda.is_available() else "cpu"))
         model_config = _model_config_from_checkpoint(path, config.model,
                                                      str(resolved))
@@ -377,7 +378,7 @@ class BrainVisionEngine:
 def _model_config_from_checkpoint(path: Path, fallback: ModelConfig,
                                   device: str) -> ModelConfig:
     """Rebuild the model configuration the checkpoint was trained with."""
-    payload = torch.load(path, map_location=device, weights_only=False)
+    payload = _load(path, device)
     architecture = (payload.get("meta") or {}).get("architecture") or {}
     if not architecture:
         log.warning("the checkpoint carries no architecture record; using the "

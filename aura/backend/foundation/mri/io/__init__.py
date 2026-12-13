@@ -20,6 +20,12 @@ Three formats, and no third-party imaging dependency for two of them:
 Both hand-written readers are covered by write-then-read round-trip tests that assert
 world coordinates survive, which is the property that actually matters.
 """
+from .archive import (
+    UnsafeArchiveError,
+    inspect_zip_entries,
+    safe_extract_first_file,
+    safe_extract_zip,
+)
 from .base import (
     RawSeries,
     SeriesIntegrity,
@@ -27,4 +33,13 @@ from .base import (
     StudyReader,
 )
 
-__all__ = ["RawSeries", "SeriesIntegrity", "SliceIssue", "StudyReader"]
+__all__ = [
+    "RawSeries",
+    "SeriesIntegrity",
+    "SliceIssue",
+    "StudyReader",
+    "UnsafeArchiveError",
+    "inspect_zip_entries",
+    "safe_extract_first_file",
+    "safe_extract_zip",
+]

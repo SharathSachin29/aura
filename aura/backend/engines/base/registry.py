@@ -122,8 +122,8 @@ class EngineRegistry:
 
     def descriptor_for(self, engine_id: str) -> EngineDescriptor | None:
         with self._lock:
-            entry = self._entries.get(engine_id)
-            return entry.descriptor if entry else None
+            return next((descriptor for descriptor in self.descriptors()
+                         if descriptor.engine_id == engine_id), None)
 
     def engine_id_for_modality(self, modality: ImagingModality) -> str | None:
         """Engine id claiming ``modality``, or ``None`` when nothing does.
@@ -160,6 +160,11 @@ class EngineRegistry:
                 raise EngineNotAvailable(
                     f"no engine registered as {engine_id!r}",
                     detail={"engine": engine_id},
+                )
+            if entry.descriptor.status == EngineStatus.UNAVAILABLE:
+                raise EngineNotAvailable(
+                    "the engine for this modality is unavailable",
+                    detail={"engine": engine_id, "reason": entry.descriptor.description},
                 )
             if entry.instance is not None:
                 return entry.instance

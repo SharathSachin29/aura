@@ -88,13 +88,13 @@ KNOWN_PROVENANCE: dict[str, ModelProvenance] = {p.relative_path: p for p in (
                     _BRATS, _BRATS_TERMS, _RESEARCH),
     ModelProvenance("vision_cnn_chexpert.pt", "Unserved CheXpert-trained CNN",
                     _CHEXPERT, _CHEXPERT_TERMS, _RESEARCH,
-                    "Excluded from Docker images by .dockerignore"),
+                    "Not served; exclude from any distributable bundle pending licensing review"),
     ModelProvenance("vision_cnn_chexpert_last.pt", "Unserved CheXpert-trained CNN (last epoch)",
                     _CHEXPERT, _CHEXPERT_TERMS, _RESEARCH,
-                    "Excluded from Docker images by .dockerignore"),
+                    "Not served; exclude from any distributable bundle pending licensing review"),
     ModelProvenance("chexpert_evidence.npz", "External-validation evidence arrays",
                     _CHEXPERT, _CHEXPERT_TERMS, _RESEARCH,
-                    "Excluded from Docker images by .dockerignore"),
+                    "Not served; exclude from any distributable bundle pending licensing review"),
 )}
 
 

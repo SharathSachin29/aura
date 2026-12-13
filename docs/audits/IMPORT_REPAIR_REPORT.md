@@ -1,3 +1,5 @@
+> Historical audit. Installation/deployment recommendations are superseded by NATIVE_SETUP.md and the current AURA_ENGINEERING_AUDIT.md.
+
 # AURA — Repository-Wide Import & Package-Structure Repair
 
 **Date:** 2026-07-29

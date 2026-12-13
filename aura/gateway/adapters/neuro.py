@@ -113,9 +113,9 @@ class NeuroAdapter(ModalityAdapter):
 
         is_zip = zipfile.is_zipfile(asset_path)
         if is_zip:
+            from aura.backend.foundation.mri.io.archive import safe_extract_zip
             temp_dir_path = Path(tempfile.mkdtemp(prefix="aura-unzipped-", dir=str(Path.cwd())))
-            with zipfile.ZipFile(asset_path, 'r') as zf:
-                zf.extractall(temp_dir_path)
+            safe_extract_zip(asset_path_obj, temp_dir_path)
             study_path = temp_dir_path
 
         try:

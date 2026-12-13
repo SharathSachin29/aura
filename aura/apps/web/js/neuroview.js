@@ -87,12 +87,18 @@ window.NEUROVIEW = (() => {
     layers.forEach((layer) => {
       const label = document.createElement("label");
       label.className = `nv-layer ${layer.available ? "" : "off"}`;
-      label.innerHTML = `
-        <input type="checkbox" ${layer.available ? "checked" : "disabled"}>
-        <span class="nv-swatch" style="background:${layer.color || "transparent"}"></span>
-        <span>${layer.label}</span>
-        <em>${layer.available ? `${layer.voxel_count} voxels` : NOT_AVAILABLE}</em>`;
-      const input = label.querySelector("input");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = Boolean(layer.available);
+      input.disabled = !layer.available;
+      const swatch = document.createElement("span");
+      swatch.className = "nv-swatch";
+      swatch.style.backgroundColor = layer.color || "transparent";
+      const name = document.createElement("span");
+      name.textContent = layer.label || "";
+      const count = document.createElement("em");
+      count.textContent = layer.available ? `${layer.voxel_count} voxels` : NOT_AVAILABLE;
+      label.append(input, swatch, name, count);
       input.addEventListener("change", () => {
         const current = state.layers.get(layer.key);
         if (current) current.enabled = input.checked;
@@ -358,7 +364,14 @@ window.NEUROVIEW = (() => {
     const noSelectionPane = $("nv-insight-no-selection");
 
     if (summaryEl) summaryEl.textContent = "Clinical intelligence unavailable.";
-    if (listEl) listEl.innerHTML = `<div style="color: var(--faint); font-style: italic; font-size:12px;">${message || "No data"}</div>`;
+    if (listEl) {
+      const empty = document.createElement("div");
+      empty.style.color = "var(--faint)";
+      empty.style.fontStyle = "italic";
+      empty.style.fontSize = "12px";
+      empty.textContent = message || "No data";
+      listEl.replaceChildren(empty);
+    }
     if (detailPane) detailPane.style.display = "none";
     if (noSelectionPane) {
       noSelectionPane.style.display = "flex";

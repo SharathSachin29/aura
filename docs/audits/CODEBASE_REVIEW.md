@@ -1,3 +1,5 @@
+> Historical audit. Installation/deployment recommendations are superseded by NATIVE_SETUP.md and the current AURA_ENGINEERING_AUDIT.md.
+
 # AURA — Codebase Review
 
 > ## ✅ Remediation complete — 2026‑07‑30, 21:40 IST

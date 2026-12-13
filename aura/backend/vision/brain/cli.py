@@ -196,7 +196,7 @@ def command_evaluate(config: BrainVisionConfig, split: str,
     if full:
         config = config.with_overrides(
             validation=replace(config.validation, max_batches=None))
-    device = torch.device(config.device
+    device = torch.device(config.device or os.environ.get("AURA_DEVICE")
                           or ("cuda" if torch.cuda.is_available() else "cpu"))
     datasets, _, _, _ = build_datasets(config)
     network = build_network(config.model).to(device)

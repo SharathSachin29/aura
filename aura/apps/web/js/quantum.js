@@ -365,10 +365,14 @@
       d = await api("/v1/quantum/evidence");
     } catch (e) {
       $("q-src").textContent = "gateway unavailable";
-      document.querySelector(".q-wrap").prepend(
-        el("div", "q-missing",
-           `<strong>Could not reach the gateway.</strong> ${e.message}. This page renders ` +
-           `only measured artifacts, so it shows nothing rather than sample data.`));
+      const box = el("div", "q-missing", "");
+      const title = document.createElement("strong");
+      title.textContent = "Could not reach the gateway.";
+      box.append(
+        title,
+        document.createTextNode(` ${e?.message || "unknown error"}. This page renders only measured artifacts, so it shows nothing rather than sample data.`),
+      );
+      document.querySelector(".q-wrap").prepend(box);
       return;
     }
 
@@ -376,9 +380,23 @@
     if (d.missing?.length) {
       const m = $("q-missing");
       m.hidden = false;
-      m.innerHTML = `<strong>${d.missing.length} artifact(s) not present:</strong> ` +
-        `<code>${d.missing.join("</code>, <code>")}</code>. Those sections say “not measured”. ` +
-        `Regenerate with the scripts in <code>aura/ml/evaluation/</code>.`;
+      m.replaceChildren();
+      const lead = document.createElement("strong");
+      lead.textContent = `${d.missing.length} artifact(s) not present:`;
+      m.append(lead, document.createTextNode(" "));
+      d.missing.forEach((name, idx) => {
+        if (idx > 0) m.appendChild(document.createTextNode(", "));
+        const code = document.createElement("code");
+        code.textContent = String(name);
+        m.appendChild(code);
+      });
+      const codeTail = document.createElement("code");
+      codeTail.textContent = "aura/ml/evaluation/";
+      m.append(
+        document.createTextNode(". Those sections say “not measured”. Regenerate with the scripts in "),
+        codeTail,
+        document.createTextNode("."),
+      );
     }
 
     // Each block is isolated: one bad artifact must not blank the rest of the page.

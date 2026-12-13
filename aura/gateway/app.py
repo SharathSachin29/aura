@@ -81,9 +81,11 @@ async def lifespan(app: FastAPI):
         # Start mock PACS DICOM listener on port 11112
         try:
             from aura.services.enterprise.dicom_listener import DicomListener
-            listener = DicomListener(state["dispatch"], store, port=11112)
-            listener.start()
-            state["dicom_listener"] = listener
+            if os.environ.get("AURA_ENABLE_DICOM_LISTENER", "0") == "1":
+                listener = DicomListener(state["dispatch"], store,
+                                         port=int(os.environ.get("AURA_DICOM_PORT", "11112")))
+                listener.start()
+                state["dicom_listener"] = listener
         except Exception as dle:
             print(f"[gateway] WARNING: mock DICOM listener failed to start: {dle!r}")
             
@@ -126,7 +128,6 @@ async def lifespan(app: FastAPI):
 
     # PRODUCTION: Seeding has been disabled. The worklist starts empty.
     # Only newly uploaded images appear in the active session.
-    import os
     source = os.environ.get("AURA_DATA_SOURCE", "mimic").lower()
     print(f"[gateway] ready — 0 cases in active session (worklist empty on startup, fusion backend: {pipeline.fusion.backend}).")
     yield
@@ -144,6 +145,12 @@ async def lifespan(app: FastAPI):
             state["dicom_listener"].stop()
         except Exception as dle:
             print(f"[gateway] WARNING: mock DICOM listener failed to stop: {dle!r}")
+
+    if "store" in state and state["store"]:
+        try:
+            state["store"].engine.dispose()
+        except Exception as se:
+            print(f"[gateway] WARNING: store engine disposal failed: {se!r}")
 
 
 app = FastAPI(title="AURA Clinical Intelligence Copilot", version="0.1.0",
@@ -1154,7 +1161,7 @@ def model_card():
         bm = ARTIFACTS / "best_model.pt"
         if bm.exists():
             import torch
-            ck = torch.load(bm, map_location="cpu", weights_only=False)
+            ck = torch.load(bm, map_location="cpu", weights_only=True)
             card["model_epoch"] = ck.get("epoch")
             card["model_val_metric"] = ck.get("best_metric")
     except Exception:

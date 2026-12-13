@@ -250,14 +250,28 @@ def load_training_state(path: Path, device: str = "cpu") -> dict[str, Any]:
 
 def _load(path: Path, device: str) -> dict[str, Any]:
     try:
-        return torch.load(path, map_location=device, weights_only=True)
-    except Exception:
-        # Older checkpoints, or metadata the safe unpickler declines. Retried
-        # explicitly rather than defaulting to the unsafe path, so the fallback is
-        # visible in the log rather than being the silent norm.
-        log.warning("falling back to a full unpickle for this checkpoint",
-                    extra={"context": {"path": str(path)}})
-        return torch.load(path, map_location=device, weights_only=False)
+        payload = torch.load(path, map_location=device, weights_only=True)
+    except Exception as exc:
+        raise CheckpointError(
+            "checkpoint cannot be loaded safely; refusing executable pickle objects",
+            detail={"path": str(path), "hint": "use a trusted tensor-only serving export"},
+        ) from exc
+    if not isinstance(payload, dict):
+        raise CheckpointError("serving checkpoint must be a mapping")
+    if not isinstance(payload.get("meta", {}), dict):
+        raise CheckpointError("checkpoint metadata must be a mapping")
+    states = [payload.get(key) for key in ("model_state_dict", "ema_state_dict", "state_dict",
+                                         "decoder_state_dict", "segmentation_head_state_dict")
+              if payload.get(key) is not None]
+    if not states:
+        raise CheckpointError("the checkpoint holds no model weights")
+    for state in states:
+        if not isinstance(state, dict) or not state:
+            raise CheckpointError("checkpoint weights must be a nonempty state dictionary")
+        if any(not isinstance(key, str) or not isinstance(value, torch.Tensor)
+               for key, value in state.items()):
+            raise CheckpointError("checkpoint state must contain named tensors only")
+    return payload
 
 
 def _atomic_save(payload: dict[str, Any], path: Path) -> None:

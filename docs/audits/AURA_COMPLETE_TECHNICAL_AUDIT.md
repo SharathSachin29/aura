@@ -1,3 +1,5 @@
+> Historical audit. Installation/deployment recommendations are superseded by NATIVE_SETUP.md and the current AURA_ENGINEERING_AUDIT.md.
+
 # AURA Complete Technical Audit & Architecture Roadmap
 **System Tagline**: *Adaptive Uncertainty-aware Reasoning Assistant* — "The clinical copilot that knows what it doesn't know."
 

@@ -32,6 +32,9 @@ window.HISTORY_PORTAL = (() => {
   };
 
   const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]
+  ));
 
   /* ================= boot & routing ================= */
   async function boot() {
@@ -171,19 +174,19 @@ window.HISTORY_PORTAL = (() => {
       
       card.innerHTML = `
         <div class="card-top">
-          <span class="card-id">${c.case_id}</span>
-          <span class="card-status ${c.abstained ? 'abstained' : c.state}">${c.abstained ? 'abstained' : c.state}</span>
+          <span class="card-id">${esc(c.case_id)}</span>
+          <span class="card-status ${c.abstained ? 'abstained' : esc(c.state)}">${c.abstained ? 'abstained' : esc(c.state)}</span>
         </div>
-        <div class="card-dx">${c.abstained ? 'Abstained (Uncertain)' : (c.top_diagnosis_label || c.top_diagnosis || '')}</div>
+        <div class="card-dx">${c.abstained ? 'Abstained (Uncertain)' : esc(c.top_diagnosis_label || c.top_diagnosis || '')}</div>
         <div class="card-meta">
-          <span>p ${(c.top_probability || 0).toFixed(2)}</span>
-          <span>pri ${(c.priority_score || 0).toFixed(2)}</span>
-          <span>${c.backend}</span>
-          <span>${dateStr}</span>
+          <span>p ${(Number(c.top_probability) || 0).toFixed(2)}</span>
+          <span>pri ${(Number(c.priority_score) || 0).toFixed(2)}</span>
+          <span>${esc(c.backend)}</span>
+          <span>${esc(dateStr)}</span>
         </div>
         <div class="card-actions">
-          <a href="#/case/${c.case_id}/image" class="card-btn primary">View Film</a>
-          <a href="#/case/${c.case_id}/report" class="card-btn">View Report</a>
+          <a href="#/case/${encodeURIComponent(c.case_id)}/image" class="card-btn primary">View Film</a>
+          <a href="#/case/${encodeURIComponent(c.case_id)}/report" class="card-btn">View Report</a>
         </div>
       `;
       
@@ -257,7 +260,7 @@ window.HISTORY_PORTAL = (() => {
       const d = document.createElement("div");
       d.className = "region";
       d.style.cssText = `top:${r0 * 100}%;left:${c0 * 100}%;height:${(r1 - r0) * 100}%;width:${(c1 - c0) * 100}%;animation-delay:${0.2 + i * 0.1}s`;
-      d.innerHTML = `<span class="r-lbl">${(EV_LABEL[FINDING_TO_CHANNEL[f.finding]] || f.finding)} · ${f.probability.toFixed(2)}</span>`;
+      d.innerHTML = `<span class="r-lbl">${esc(EV_LABEL[FINDING_TO_CHANNEL[f.finding]] || f.finding)} · ${f.probability.toFixed(2)}</span>`;
       wrap.appendChild(d);
     });
 
@@ -268,8 +271,8 @@ window.HISTORY_PORTAL = (() => {
       const chip = document.createElement("div");
       chip.className = "prior-chip" + (val ? " active" : "");
       chip.innerHTML = `
-        <span class="prior-lbl">${k.replace('_', ' ')}</span>
-        <span class="prior-val">${val === true ? "YES" : val === false ? "NO" : val}</span>
+        <span class="prior-lbl">${esc(k.replace('_', ' '))}</span>
+        <span class="prior-val">${esc(val === true ? "YES" : val === false ? "NO" : val)}</span>
       `;
       prGrid.appendChild(chip);
     });
@@ -283,7 +286,7 @@ window.HISTORY_PORTAL = (() => {
       const isPresent = f.probability >= 0.5;
       li.className = isPresent ? "present" : "absent";
       li.innerHTML = `
-        <span class="finding-name">${EV_LABEL[FINDING_TO_CHANNEL[f.finding]] || f.finding}</span>
+        <span class="finding-name">${esc(EV_LABEL[FINDING_TO_CHANNEL[f.finding]] || f.finding)}</span>
         <span class="finding-prob ${f.probability >= 0.75 ? 'high' : ''}">${(f.probability * 100).toFixed(0)}%</span>
       `;
       list.appendChild(li);
@@ -296,7 +299,7 @@ window.HISTORY_PORTAL = (() => {
       safeCard.className = "safety-indicator-card abst";
       safeCard.innerHTML = `
         <strong>AURA Abstained</strong>
-        <span class="safety-reason">${ABSTAIN_TEXT[s.abstention_reason] || s.abstention_reason}</span>
+        <span class="safety-reason">${esc(ABSTAIN_TEXT[s.abstention_reason] || s.abstention_reason)}</span>
       `;
     } else {
       safeCard.className = "safety-indicator-card ok";

@@ -187,7 +187,8 @@ class MLPTrainer:
         self.torch = torch
         self.task = task
         self.cfg = cfg or MLPConfig()
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        import os
+        self.device = torch.device(os.environ.get("AURA_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
         self.n_classes = max(2, task.task.n_classes)
         self._build()
 

@@ -123,8 +123,8 @@ policy whose thresholds are pinned to the served config by a test.
 ### Feasibility — 5 pts
 
 Runs **entirely offline on CPU** on one box — no external identity provider, no network
-call, no GPU required. Docker + compose, `deploy/preflight.py` refuses to boot on a missing
-served artifact, DICOM intake, FHIR/HL7 export, path-gated auth. **755 tests, 0 failures.**
+call, no GPU required. native startup scripts, `deploy/preflight.py` refuses to boot on a missing
+served artifact, DICOM intake, FHIR/HL7 export, path-gated auth. See AURA_ENGINEERING_AUDIT.md for current executed test counts and limitations.
 
 ---
 

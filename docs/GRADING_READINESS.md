@@ -235,7 +235,7 @@ the evidence. This is the cheapest 2–3 points on the board.
 ### 4.5 Approach — 4/5 · Feasibility — 5/5
 
 Feasibility is the quietly outstanding category and needs nothing: runs fully offline on CPU,
-every optional dependency degrades to a documented fallback, Docker + compose + CI, a preflight
+every optional dependency degrades to a documented fallback, native startup scripts + Python CI, a preflight
 that refuses to boot on a missing served artifact, and a real QPU execution path that falls
 back cleanly. That is a 5.
 

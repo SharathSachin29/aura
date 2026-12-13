@@ -19,8 +19,14 @@ from aura.backend.services.reasoning.tracking import TumorTracker
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    # These are malformed-input tests. Model availability has separate regression
+    # coverage; bind a sentinel model so these cases must reach sequence validation.
+    # If invalid inputs reach inference the sentinel cannot produce a prediction.
+    from aura.backend.engines.neuro import availability
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(availability, "validated_brain_engine", lambda: (object(), ""))
+        with TestClient(app) as c:
+            yield c
 
 def create_dummy_dicom(
     path: Path,

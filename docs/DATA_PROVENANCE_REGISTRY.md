@@ -30,7 +30,7 @@ weights are research-licensed.
 | `best_model.pt` (served chest DenseNet-121) | MIMIC-CXR, from a third-party Kaggle re-upload; no longer on disk | PhysioNet Credentialed Health Data License 1.5.0 | Not granted |
 | `vision_serving_calibration.json`, `fusion_*.npz`, `safety*.npz` (served) | MIMIC-CXR: 2,099 validation images, ≤540 fusion studies, 446 calibration studies | Same | Not granted |
 | `brain/checkpoints/best_brain_model.pt` and the brain calibration (served) | BraTS 2020, 369 subjects | BraTS 2020 data terms (research) | Not granted |
-| `vision_cnn_chexpert*.pt`, `chexpert_evidence.npz` (not served) | CheXpert | Stanford research use agreement | Excluded, and kept out of Docker images |
+| `vision_cnn_chexpert*.pt`, `chexpert_evidence.npz` (not served) | CheXpert | Stanford research use agreement | Not served; exclude from distributable bundles pending review |
 
 The chest model also starts from ImageNet-pretrained weights. ImageNet's terms of access
 limit the images to non-commercial research. Whether that reaches pretrained weights is
